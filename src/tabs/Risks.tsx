@@ -1,0 +1,43 @@
+import { riskRegister } from '../calc';
+import type { DashboardData, Filters } from '../types';
+import { Badge, Card, DataTable, Kpi, Money, Unavailable } from '../ui';
+
+export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
+  const all = riskRegister(d);
+  const rows = all.filter((r) => f.discipline === 'ALL' || r.discipline === f.discipline || r.discipline === 'All');
+  const n = (s: string) => rows.filter((r) => r.severity === s).length;
+  const net = all.find((r) => r.id === 'C-01')?.costImpact ?? null;
+  return (
+    <>
+      <div className="kpis">
+        <Kpi label="Risk items" value={rows.length} sub="Derived from the source data" />
+        <Kpi label="Critical" value={n('Critical')} tone="critical" />
+        <Kpi label="High" value={n('High')} tone="warning" />
+        <Kpi label="Medium" value={n('Medium')} />
+        <Kpi label="Net tender adjustment" value={<Money v={net} signed />} sub="Largest quantified commercial risk" tone="critical" />
+        <Kpi label="Unquantified items" value={rows.filter((r) => r.costImpact == null).length} tone="warning" sub="Cost impact not in sources – for review" />
+      </div>
+      {(['Commercial', 'Technical', 'Contractual'] as const).map((cat) => (
+        <Card key={cat} title={`${cat} risks`}>
+          <DataTable
+            search={false}
+            rows={rows.filter((r) => r.category === cat)}
+            pageSize={20}
+            columns={[
+              { key: 'id', label: 'ID', value: (r) => r.id, width: '70px' },
+              { key: 'sev', label: 'Severity', value: (r) => ['Critical', 'High', 'Medium'].indexOf(r.severity), render: (r) => <Badge text={r.severity} /> },
+              { key: 'item', label: 'Item', value: (r) => r.item, render: (r) => <><b>{r.item}</b><div className="muted">{r.discipline}</div></> },
+              { key: 'reason', label: 'Reason', value: (r) => r.reason, width: '34%' },
+              {
+                key: 'impact', label: 'Cost impact (SAR)', value: (r) => r.costImpact, align: 'right',
+                render: (r) => (r.costImpact == null ? <Unavailable note={r.impactBasis} /> : <><Money v={r.costImpact} signed={r.costImpact < 0} /><div className="muted">{r.impactBasis}</div></>),
+              },
+              { key: 'action', label: 'Recommended action', value: (r) => r.action, width: '24%' },
+              { key: 'src', label: 'Source', value: (r) => r.source, render: (r) => <span className="muted">{r.source}</span> },
+            ]}
+          />
+        </Card>
+      ))}
+    </>
+  );
+}
