@@ -147,3 +147,6 @@ a.btn { display: inline-block; text-decoration: none; }
 .edit-toggle:hover { background: #fdecef; }
 .edit-toggle.on { background: #c8102e; border-color: #c8102e; color: #fff; }
 .edit-banner { background: #fdecef; border-left-color: #c8102e; }
+/* Excel export button in Excel green */
+.btn.excel { background: #217346; border-color: #217346; color: #fff; }
+.btn.excel:hover { background: #1a5c38; filter: none; }

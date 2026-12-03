@@ -86,7 +86,7 @@ export default function App() {
           <div className="top-actions">
             <button className={`edit-toggle ${editOn ? 'on' : ''}`} onClick={() => setEditOn(!editOn)} title="Edit values directly in every tab">✎ Edit mode: {editOn ? 'On' : 'Off'}</button>
             {countEdits(edits) > 0 && <button className="edited-pill" title="Open the Edit data tab" onClick={() => setTab('edit')}>✎ {countEdits(edits)} edited</button>}
-            <button className="btn" disabled={!!busy} onClick={() => run('xlsx')}>{busy === 'xlsx' ? 'Preparing…' : '⬇ Excel report'}</button>
+            <button className="btn excel" disabled={!!busy} onClick={() => run('xlsx')}>{busy === 'xlsx' ? 'Preparing…' : '⬇ Excel report'}</button>
             <button className="btn primary" disabled={!!busy} onClick={() => run('pdf')}>{busy === 'pdf' ? 'Preparing…' : '⬇ PDF report'}</button>
           </div>
         </div>

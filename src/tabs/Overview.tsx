@@ -45,7 +45,46 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
           building only where the BOQ description names it.
         </div>
       )}
-      <div className="kpis" style={{ marginTop: filtered ? 12 : 0 }}>
+      <div className="grid g2" style={{ marginTop: filtered ? 12 : 0 }}>
+        <Card title="Project details" subtitle={d.site.source}>
+          <table className="summary-table">
+            <tbody>
+              <tr><td>Project</td><td><EC coll="project" id="" field="name" value={d.project.name} width={260} /></td></tr>
+              <tr><td>Client</td><td><EC coll="project" id="" field="client" value={d.project.client} width={260} /></td></tr>
+              <tr><td>Location</td><td><EC coll="project" id="" field="location" value={d.project.location} width={260} /></td></tr>
+              <tr><td>Main contractor</td><td><EC coll="project" id="" field="mainContractor" value={d.project.mainContractor} width={260} /></td></tr>
+              <tr><td>Contract type</td><td><EC coll="project" id="" field="contractType" value={d.project.contractType} width={260} /></td></tr>
+              <tr><td>Buildings</td><td>{d.site.buildingsOnPlan.length} ({d.site.buildingsOnPlan.map((b) => b.code).join(', ')}) + site works</td></tr>
+              <tr><td>Floors</td><td>{d.site.floorsByBuilding
+                ? Object.entries(d.site.floorsByBuilding).map(([b, fl]) => `${b}: ${fl.length}`).join(' · ')
+                : <>{fmt(s.numberOfFloors)} (CostBreakdown, project level). Admin area: 2 floors (site plan). <Unavailable note="Floors for other buildings are not stated" /></>}</td></tr>
+              <tr><td>Offices</td><td>{d.site.offices != null ? fmt(d.site.offices) : <Unavailable note="Office count not given in BOQ, cost breakdown or site plan" />}</td></tr>
+              <tr><td>Total lot area</td><td>{fmt(d.site.totalLotArea, 2)} m²</td></tr>
+              <tr><td>Built-up area (site plan)</td><td>{fmt(d.site.builtUpArea, 2)} m² (63.63% of lot)</td></tr>
+              <tr><td>Built-up area (cost basis)</td><td>{fmt(s.builtUpArea)} m²{hasFlag(d, 'Built-up area') ? ' – basis differs from site plan, for review' : ' (gross floor area, all floors)'}</td></tr>
+              <tr><td>Selling rate</td><td>SAR {fmt(d.costBreakdown.summary.grandTotal.rateSellingPerM2)} per m² (cost basis area)</td></tr>
+            </tbody>
+          </table>
+        </Card>
+        <Card title="Areas (site plan)" subtitle="Land utility schedule and functional areas, m²">
+          <DataTable
+            search={false}
+            rows={[...d.site.landUse.map((x) => ({ group: 'Land use', name: x.name, area: x.area, pct: `${x.pct}% of lot`, h: '' })),
+              ...d.site.functionalAreas.map((x) => ({ group: 'Built area', name: x.name, area: x.area, pct: `${x.pctOfBuilt}% of built`, h: x.height ?? '' }))]}
+            columns={[
+              { key: 'group', label: 'Type', value: (r) => r.group },
+              { key: 'name', label: 'Area', value: (r) => r.name },
+              { key: 'area', label: 'm²', value: (r) => r.area, render: (r) => fmt(r.area, 2), align: 'right' },
+              { key: 'pct', label: 'Share', value: (r) => r.pct, align: 'right' },
+              { key: 'h', label: 'Height', value: (r) => r.h },
+            ]}
+          />
+          <h4 style={{ margin: '12px 0 6px', fontSize: 13 }}>Buildings on site plan</h4>
+          <div className="pill-row">{d.site.buildingsOnPlan.map((b) => <span key={b.code} className="pill">{b.code} · {b.name}</span>)}</div>
+        </Card>
+      </div>
+
+      <div className="kpis" style={{ marginTop: 4 }}>
         <Kpi label="Total selling price" value={`SAR ${fmt(tot.selling)}`} sub={`Markup on direct ${pct(tot.direct ? tot.selling / tot.direct - 1 : null)}`} />
         <Kpi label="Total direct cost" value={`SAR ${fmt(tot.direct)}`} sub={`${rows.length} bills`} />
         <Kpi label="Overhead (indirect)" value={`SAR ${fmt(tot.indirect)}`} sub={`${pct(rates.indirectTotal)} of direct cost`} />
@@ -203,45 +242,6 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
             </BarChart>
           </ResponsiveContainer>
           <div className="legend"><span>Right of zero (solid) = additions</span><span>Left of zero (light) = omissions</span></div>
-        </Card>
-      </div>
-
-      <div className="grid g2">
-        <Card title="Project details" subtitle={d.site.source}>
-          <table className="summary-table">
-            <tbody>
-              <tr><td>Project</td><td><EC coll="project" id="" field="name" value={d.project.name} width={260} /></td></tr>
-              <tr><td>Client</td><td><EC coll="project" id="" field="client" value={d.project.client} width={260} /></td></tr>
-              <tr><td>Location</td><td><EC coll="project" id="" field="location" value={d.project.location} width={260} /></td></tr>
-              <tr><td>Main contractor</td><td><EC coll="project" id="" field="mainContractor" value={d.project.mainContractor} width={260} /></td></tr>
-              <tr><td>Contract type</td><td><EC coll="project" id="" field="contractType" value={d.project.contractType} width={260} /></td></tr>
-              <tr><td>Buildings</td><td>{d.site.buildingsOnPlan.length} ({d.site.buildingsOnPlan.map((b) => b.code).join(', ')}) + site works</td></tr>
-              <tr><td>Floors</td><td>{d.site.floorsByBuilding
-                ? Object.entries(d.site.floorsByBuilding).map(([b, fl]) => `${b}: ${fl.length}`).join(' · ')
-                : <>{fmt(s.numberOfFloors)} (CostBreakdown, project level). Admin area: 2 floors (site plan). <Unavailable note="Floors for other buildings are not stated" /></>}</td></tr>
-              <tr><td>Offices</td><td>{d.site.offices != null ? fmt(d.site.offices) : <Unavailable note="Office count not given in BOQ, cost breakdown or site plan" />}</td></tr>
-              <tr><td>Total lot area</td><td>{fmt(d.site.totalLotArea, 2)} m²</td></tr>
-              <tr><td>Built-up area (site plan)</td><td>{fmt(d.site.builtUpArea, 2)} m² (63.63% of lot)</td></tr>
-              <tr><td>Built-up area (cost basis)</td><td>{fmt(s.builtUpArea)} m²{hasFlag(d, 'Built-up area') ? ' – basis differs from site plan, for review' : ' (gross floor area, all floors)'}</td></tr>
-              <tr><td>Selling rate</td><td>SAR {fmt(d.costBreakdown.summary.grandTotal.rateSellingPerM2)} per m² (cost basis area)</td></tr>
-            </tbody>
-          </table>
-        </Card>
-        <Card title="Areas (site plan)" subtitle="Land utility schedule and functional areas, m²">
-          <DataTable
-            search={false}
-            rows={[...d.site.landUse.map((x) => ({ group: 'Land use', name: x.name, area: x.area, pct: `${x.pct}% of lot`, h: '' })),
-              ...d.site.functionalAreas.map((x) => ({ group: 'Built area', name: x.name, area: x.area, pct: `${x.pctOfBuilt}% of built`, h: x.height ?? '' }))]}
-            columns={[
-              { key: 'group', label: 'Type', value: (r) => r.group },
-              { key: 'name', label: 'Area', value: (r) => r.name },
-              { key: 'area', label: 'm²', value: (r) => r.area, render: (r) => fmt(r.area, 2), align: 'right' },
-              { key: 'pct', label: 'Share', value: (r) => r.pct, align: 'right' },
-              { key: 'h', label: 'Height', value: (r) => r.h },
-            ]}
-          />
-          <h4 style={{ margin: '12px 0 6px', fontSize: 13 }}>Buildings on site plan</h4>
-          <div className="pill-row">{d.site.buildingsOnPlan.map((b) => <span key={b.code} className="pill">{b.code} · {b.name}</span>)}</div>
         </Card>
       </div>
 
