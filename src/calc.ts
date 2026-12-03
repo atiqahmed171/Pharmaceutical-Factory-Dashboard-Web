@@ -282,7 +282,7 @@ export function riskRegister(d: DashboardData): Risk[] {
     item: 'Built-up area basis',
     reason: `Selling rate SAR ${fmt(gt.rateSellingPerM2)}/m2 uses ${fmt(d.costBreakdown.summary.builtUpArea ?? 0)} m2; the site plan built-up area is ${fmt(d.site.builtUpArea)} m2. Benchmarking per m2 changes by a factor of ${((d.costBreakdown.summary.builtUpArea ?? 0) / d.site.builtUpArea).toFixed(2)}.`,
     costImpact: null, impactBasis: 'No cost impact; affects rate benchmarking',
-    action: 'Confirm whether 16,656 m2 is gross floor area (all floors) and state the basis in the tender.',
+    action: `Confirm whether ${fmt(d.costBreakdown.summary.builtUpArea ?? 0)} m2 is gross floor area (all floors) and state the basis in the tender.`,
     source: 'CostBreakdown (BUILD UP AREA); AR-A1-010 Land Utility Schedule',
   });
   risks.push({
@@ -315,13 +315,14 @@ export function riskRegister(d: DashboardData): Risk[] {
   });
   const cctv = valueOf(d, null, /cctv|camera/i);
   const chinese = d.brandComparison.filter((b) => b.manufacturerResults.some((m) => m.chineseOrigin));
+  const chineseNames = [...new Set(chinese.flatMap((c) => c.manufacturerResults.filter((m) => m.chineseOrigin).map((m) => m.manufacturer)))].join(', ');
   if (chinese.length) {
     risks.push({
       id: 'T-02', category: 'Technical', severity: 'High', discipline: 'Electrical',
       item: `Chinese-origin brand proposed (${chinese.map((c) => `${c.ref} ${c.material}`).join('; ')})`,
-      reason: 'The preferred list note says no Chinese-origin manufacturer will be accepted, yet Dahua appears in both the preferred CCTV list and the submission plan. The two statements conflict.',
+      reason: `The preferred list note says no Chinese-origin manufacturer will be accepted, yet ${chineseNames} appear(s) in the submission plan${chinese.some((c) => c.manufacturerResults.some((m) => m.chineseOrigin && m.status === 'Compliant')) ? ' and in the preferred list itself' : ''}. The statements conflict.`,
       costImpact: cctv.count ? cctv.value : null, impactBasis: cctv.count ? `Value of ${cctv.count} CCTV/camera item(s) (exposure)` : 'Data unavailable - for review',
-      action: 'Raise an RFI to confirm whether Dahua is acceptable; base the submittal on Bosch if not.',
+      action: `Raise an RFI to confirm whether ${chineseNames} is acceptable; base the submittal on a non-Chinese listed alternative if not.`,
       source: 'Preferred manufacturers list (note + ELEC-12); Electrical submission plan EL.23',
     });
   }
@@ -389,7 +390,7 @@ export function riskRegister(d: DashboardData): Risk[] {
   });
   risks.push({
     id: 'K-05', category: 'Contractual', severity: 'Medium', discipline: 'Mechanical', item: 'Mechanical man-hours not estimated',
-    reason: 'The CostBreakdown man-hour summary covers Div 1-14 and Electrical only. Mechanical labour (SAR 31.5M direct) has no man-hour figure.',
+    reason: `The CostBreakdown man-hour summary covers Div 1-14 and Electrical only. Mechanical work (SAR ${fmt(sumBy(d.costBreakdown.bills.filter((b) => b.discipline === 'Mechanical'), (b) => b.direct) / 1e6, 1)}M direct) has no man-hour figure.`,
     costImpact: null, impactBasis: 'Data unavailable - for review',
     action: 'Add mechanical man-hours to the cost breakdown before resource planning.',
     source: 'x.Bill - CostBreakdown row 5',

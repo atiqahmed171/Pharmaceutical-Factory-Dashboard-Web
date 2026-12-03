@@ -39,6 +39,7 @@ export default function App() {
       .catch((e) => setErr(String(e)));
   }, []);
   useEffect(() => { history.replaceState(null, '', `#${tab}`); }, [tab]);
+  useEffect(() => { if (d?.project.name) document.title = `${d.project.name} – Project Dashboard`; }, [d]);
   useEffect(() => {
     const onHash = () => { const t = TABS.find((x) => x.id === location.hash.slice(1)); if (t) setTab(t.id); };
     window.addEventListener('hashchange', onHash);
@@ -65,7 +66,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <img src="./logo.jpg" alt="Al Ramsat Contracting Company" className="logo" />
+          {d.project.logo && <img src={d.project.logo} alt={d.project.mainContractor ?? 'Company logo'} className="logo" />}
           <div className="title-block">
             <h1>Pharmaceutical Factory Project – {d.project.name}</h1>
             <p>{d.project.location} · Client: {d.project.client} · Tender {d.project.tenderDate} · {d.project.contractType} contract · SAR</p>
@@ -108,6 +109,7 @@ export default function App() {
         </span>
       </div>
       <main>
+        {d.project.demo && <div className="callout" style={{ marginBottom: 14 }}><b>Sample data.</b> {d.project.demo}</div>}
         {tab === 'overview' && <Overview d={d} f={f} />}
         {tab === 'scope' && <Scope d={d} f={f} />}
         {tab === 'brands' && <Brands d={d} f={f} />}

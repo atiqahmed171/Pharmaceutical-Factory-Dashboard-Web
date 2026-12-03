@@ -143,12 +143,15 @@ export async function exportExcel(d: DashboardData, f: Filters) {
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: s.head.length } };
   }
   const buf = await wb.xlsx.writeBuffer();
-  download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'AQUAT-Makkah-dashboard-report.xlsx');
+  download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${fileSlug(d)}-dashboard-report.xlsx`);
 }
 
-async function logoDataUrl(): Promise<string | null> {
+const fileSlug = (d: DashboardData) => (d.project.name ?? 'project').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+async function logoDataUrl(d: DashboardData): Promise<string | null> {
+  if (!d.project.logo) return null;
   try {
-    const r = await fetch('./logo.jpg');
+    const r = await fetch(d.project.logo);
     const b = await r.blob();
     return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result as string); fr.readAsDataURL(b); });
   } catch { return null; }
@@ -158,14 +161,15 @@ export async function exportPdf(d: DashboardData, f: Filters) {
   const { jsPDF } = await import('jspdf');
   const autoTable = (await import('jspdf-autotable')).default;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-  const logo = await logoDataUrl();
+  const logo = await logoDataUrl(d);
   const W = doc.internal.pageSize.getWidth();
   const header = (title: string) => {
+    const x0 = logo ? 135 : 30;
     if (logo) doc.addImage(logo, 'JPEG', 30, 18, 90, 39);
     doc.setFontSize(15); doc.setTextColor(25);
-    doc.text(title, 135, 36);
+    doc.text(title, x0, 36);
     doc.setFontSize(9); doc.setTextColor(102);
-    doc.text(`${d.project.name} · ${filterLabel(d, f)} · generated ${new Date().toISOString().slice(0, 10)}`, 135, 50);
+    doc.text(`${d.project.name} · ${filterLabel(d, f)} · generated ${new Date().toISOString().slice(0, 10)}`, x0, 50);
     doc.setDrawColor(200, 16, 46); doc.setLineWidth(2); doc.line(30, 64, W - 30, 64);
   };
   const sheets = buildReport(d, f);
@@ -188,5 +192,5 @@ export async function exportPdf(d: DashboardData, f: Filters) {
       doc.text(`Showing ${maxRows} of ${s.rows.length} rows – full list in the Excel export.`, 30, doc.internal.pageSize.getHeight() - 20);
     }
   });
-  doc.save('AQUAT-Makkah-dashboard-report.pdf');
+  doc.save(`${fileSlug(d)}-dashboard-report.pdf`);
 }

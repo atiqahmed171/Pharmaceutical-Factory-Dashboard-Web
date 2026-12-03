@@ -790,6 +790,7 @@ def main():
             "client": "AQUAT Food Industrial Company (شركة اقوات للصناعات الغذائية)",
             "location": "MODON Industrial City, Makkah, KSA",
             "mainContractor": "Al Ramsat Contracting Co.",
+            "logo": "./logo.jpg",
             "projectManagement": "TYA & Associates",
             "consultant": "Talal Yahya Ashgan Engineering Consulting Co. (per AR-A1-010 title block)",
             "tenderDate": next((c for c in cover if "2026" in c), None),

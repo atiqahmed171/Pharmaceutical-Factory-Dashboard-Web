@@ -48,7 +48,7 @@ export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
         <Card title="Specification notes" subtitle="Preferred manufacturers list">
           <ul className="list">{d.specNotes.map((n) => <li key={n}>{n}</li>)}</ul>
           <p className="muted">How status is decided: each proposed manufacturer is matched by name against the preferred-list entry for that material.
-            Matching tolerates spelling variants (e.g. ITCC/ITTC, Kimmco/Kimco, NLC = National Lighting).</p>
+            Matching tolerates known spelling variants of manufacturer names.</p>
         </Card>
       </div>
       <Card title="Specified vs proposed manufacturers">
