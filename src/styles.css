@@ -136,3 +136,9 @@ a.btn { display: inline-block; text-decoration: none; }
 /* Editable inputs: blue text (input convention); edited values bold red */
 .edit-table input, .edit-table select { color: #1a56db; font-weight: 500; }
 .edit-field.edited input, .edit-field.edited select { color: #c8102e; font-weight: 700; }
+.edit-field.inline input, .edit-field.inline select, .edit-field.inline textarea { padding: 4px 6px; border: 1px solid #b9c6e4; border-radius: 5px; font: inherit; font-size: 12.5px; background: #f7f9ff; color: #1a56db; font-weight: 500; }
+.edit-field.inline textarea { min-width: 220px; resize: vertical; }
+.edit-field.inline.edited input, .edit-field.inline.edited select, .edit-field.inline.edited textarea { background: #fff6d6; border-color: #f2a600; color: #c8102e; font-weight: 700; }
+.edit-toggle { border: 1px solid var(--line); background: var(--surface); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.edit-toggle.on { background: #1a56db; border-color: #1a56db; color: #fff; }
+.edit-banner { background: #eef3ff; border-left: 4px solid #1a56db; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 13px; }

@@ -1,5 +1,6 @@
 import { riskRegister } from '../calc';
 import type { DashboardData, Filters } from '../types';
+import { EC } from '../editing';
 import { Badge, Card, DataTable, DiscChip, Kpi, Money, Unavailable } from '../ui';
 
 export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
@@ -25,14 +26,14 @@ export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
             pageSize={20}
             columns={[
               { key: 'id', label: 'ID', value: (r) => r.id, width: '70px' },
-              { key: 'sev', label: 'Severity', value: (r) => ['Critical', 'High', 'Medium'].indexOf(r.severity), render: (r) => <Badge text={r.severity} /> },
+              { key: 'sev', label: 'Severity', value: (r) => ['Critical', 'High', 'Medium'].indexOf(r.severity), render: (r) => <EC coll="risks" id={r.id} field="severity" kind="select" options={[['Critical', 'Critical'], ['High', 'High'], ['Medium', 'Medium']]} value={r.severity}><Badge text={r.severity} /></EC> },
               { key: 'item', label: 'Item', value: (r) => r.item, render: (r) => <><b>{r.item}</b><div className="muted"><DiscChip name={r.discipline} /></div></> },
               { key: 'reason', label: 'Reason', value: (r) => r.reason, width: '34%' },
               {
                 key: 'impact', label: 'Cost impact (SAR)', value: (r) => r.costImpact, align: 'right',
-                render: (r) => (r.costImpact == null ? <Unavailable note={r.impactBasis} /> : <><Money v={r.costImpact} signed={r.costImpact < 0} /><div className="muted">{r.impactBasis}</div></>),
+                render: (r) => <EC coll="risks" id={r.id} field="costImpact" kind="num" value={r.costImpact}>{r.costImpact == null ? <Unavailable note={r.impactBasis} /> : <><Money v={r.costImpact} signed={r.costImpact < 0} /><div className="muted">{r.impactBasis}</div></>}</EC>,
               },
-              { key: 'action', label: 'Recommended action', value: (r) => r.action, width: '24%' },
+              { key: 'action', label: 'Recommended action', value: (r) => r.action, width: '24%', render: (r) => <EC coll="risks" id={r.id} field="action" kind="area" value={r.action} /> },
               { key: 'src', label: 'Source', value: (r) => r.source, render: (r) => <span className="muted">{r.source}</span> },
             ]}
           />

@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { discColor, fmt, tadLines, tadTotals, tint, type TadLine } from '../calc';
 import type { DashboardData, Filters } from '../types';
+import { EC } from '../editing';
 import { Card, ChartTooltip, DataTable, DiscLegend, Kpi, Money, sarAxis, type Column } from '../ui';
 
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -27,11 +28,11 @@ export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
     { key: 'code', label: 'Item', value: (r) => r.code },
     { key: 'desc', label: 'Description', value: (r) => r.description, render: (r) => <span title={r.description}>{short(r.description)}</span> },
     { key: 'unit', label: 'Unit', value: (r) => r.unit },
-    { key: 'boq', label: 'BOQ qty', value: (r) => r.boqQty, render: (r) => (r.boqQty == null ? <span className="muted">not in bill</span> : fmt(r.boqQty, 2)), align: 'right' },
+    { key: 'boq', label: 'BOQ qty', value: (r) => r.boqQty, render: (r) => (r.boqQty == null ? <span className="muted">not in bill</span> : <EC coll="items" id={r.id} field="qty" kind="num" width={90} value={r.boqQty}>{fmt(r.boqQty, 2)}</EC>), align: 'right' },
     { key: 'meas', label: 'Measured qty', value: (r) => r.measuredQty, render: (r) => (r.measuredQty == null ? '–' : fmt(r.measuredQty, 2)), align: 'right' },
-    { key: 'var', label: 'Variance', value: (r) => r.adjQty, render: (r) => <Money v={r.adjQty} digits={2} signed />, align: 'right' },
+    { key: 'var', label: 'Variance', value: (r) => r.adjQty, render: (r) => (r.matched ? <EC coll="items" id={r.id} field="tadQty" kind="num" width={90} value={r.adjQty}><Money v={r.adjQty} digits={2} signed /></EC> : <Money v={r.adjQty} digits={2} signed />), align: 'right' },
     { key: 'varp', label: 'Var %', value: (r) => (r.boqQty ? r.adjQty / r.boqQty : null), render: (r) => (r.boqQty ? `${((r.adjQty / r.boqQty) * 100).toFixed(0)}%` : '–'), align: 'right' },
-    { key: 'rate', label: 'Rate', value: (r) => r.rate, render: (r) => fmt(r.rate, 2), align: 'right' },
+    { key: 'rate', label: 'Rate', value: (r) => r.rate, render: (r) => (r.matched ? <EC coll="items" id={r.id} field="rate" kind="num" width={90} value={r.rate}>{fmt(r.rate, 2)}</EC> : fmt(r.rate, 2)), align: 'right' },
     { key: 'amt', label: 'Financial impact (SAR)', value: (r) => r.amount, render: (r) => <b><Money v={r.amount} signed /></b>, align: 'right' },
   ];
 

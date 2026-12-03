@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts';
 import { byDiscipline, costRows, fmtDate, hasFlag, COST_SHADES, DISCIPLINE_COLORS, discColor, tint, fmt, isFiltered, programme, sumBy, tadLines, tadTotals } from '../calc';
 import type { DashboardData, Filters } from '../types';
+import { EC } from '../editing';
 import { Card, ChartTooltip, DataTable, DiscChip, DiscLegend, DiscTick, Kpi, Money, sarAxis, Unavailable } from '../ui';
 
 const pct = (v: number | null | undefined) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`);
@@ -209,11 +210,11 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
         <Card title="Project details" subtitle={d.site.source}>
           <table className="summary-table">
             <tbody>
-              <tr><td>Project</td><td>{d.project.name}</td></tr>
-              <tr><td>Client</td><td>{d.project.client}</td></tr>
-              <tr><td>Location</td><td>{d.project.location}</td></tr>
-              <tr><td>Main contractor</td><td>{d.project.mainContractor}</td></tr>
-              <tr><td>Contract type</td><td>{d.project.contractType}</td></tr>
+              <tr><td>Project</td><td><EC coll="project" id="" field="name" value={d.project.name} width={260} /></td></tr>
+              <tr><td>Client</td><td><EC coll="project" id="" field="client" value={d.project.client} width={260} /></td></tr>
+              <tr><td>Location</td><td><EC coll="project" id="" field="location" value={d.project.location} width={260} /></td></tr>
+              <tr><td>Main contractor</td><td><EC coll="project" id="" field="mainContractor" value={d.project.mainContractor} width={260} /></td></tr>
+              <tr><td>Contract type</td><td><EC coll="project" id="" field="contractType" value={d.project.contractType} width={260} /></td></tr>
               <tr><td>Buildings</td><td>{d.site.buildingsOnPlan.length} ({d.site.buildingsOnPlan.map((b) => b.code).join(', ')}) + site works</td></tr>
               <tr><td>Floors</td><td>{d.site.floorsByBuilding
                 ? Object.entries(d.site.floorsByBuilding).map(([b, fl]) => `${b}: ${fl.length}`).join(' · ')
@@ -251,11 +252,11 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
           columns={[
             { key: 'label', label: 'Bill', value: (r) => r.label },
             { key: 'discipline', label: 'Discipline', value: (r) => r.discipline, render: (r) => <DiscChip name={r.discipline} /> },
-            { key: 'direct', label: 'Direct (SAR)', value: (r) => r.direct, render: (r) => <Money v={r.direct} />, align: 'right' },
+            { key: 'direct', label: 'Direct (SAR)', value: (r) => r.direct, render: (r) => (filtered ? <Money v={r.direct} /> : <EC coll="bills" id={r.key} field="direct" kind="num" value={r.direct}><Money v={r.direct} /></EC>), align: 'right' },
             { key: 'indirect', label: 'Overhead', value: (r) => r.indirect, render: (r) => <Money v={r.indirect} />, align: 'right' },
             { key: 'profit', label: 'Profit', value: (r) => r.profit, render: (r) => <Money v={r.profit} />, align: 'right' },
             { key: 'selling', label: 'Selling (SAR)', value: (r) => r.selling, render: (r) => <b><Money v={r.selling} /></b>, align: 'right' },
-            { key: 'mh', label: 'Man-hours', value: (r) => r.manhours, render: (r) => (r.manhours == null ? <Unavailable /> : fmt(r.manhours)), align: 'right' },
+            { key: 'mh', label: 'Man-hours', value: (r) => r.manhours, render: (r) => (filtered ? (r.manhours == null ? <Unavailable /> : fmt(r.manhours)) : <EC coll="bills" id={r.key} field="manhours" kind="num" value={r.manhours} width={90}>{r.manhours == null ? <Unavailable /> : fmt(r.manhours)}</EC>), align: 'right' },
             { key: 'tad', label: 'Tender adj.', value: (r) => d.tadSummary.byBill[r.key] ?? null, render: (r) => (r.key in d.tadSummary.byBill ? <Money v={d.tadSummary.byBill[r.key]} signed /> : <span className="muted">no TAD sheet</span>), align: 'right' },
           ]}
         />

@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DashboardData, Filters } from '../types';
+import { EC } from '../editing';
 import { Badge, Card, ChartTooltip, DataTable, DiscChip, DiscTick, Kpi, Unavailable } from '../ui';
 
 const ORDER = ['Compliant', 'Partial - alternative proposed', 'Deviation', 'No specified list'];
@@ -64,18 +65,18 @@ export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
             {
               key: 'proposed', label: 'Proposed (submission plan)', value: (r) => r.proposed,
               render: (r) => (
-                <div className="pill-row">
+                <EC coll="brands" id={r.ref} field="proposed" kind="area" value={r.proposed}><div className="pill-row">
                   {r.manufacturerResults.map((m) => (
                     <span key={m.manufacturer} className={`badge ${m.status === 'Compliant' ? 'good' : m.status === 'Deviation' ? 'critical' : 'neutral'}`} title={m.status}>
                       {m.status === 'Compliant' ? '✓' : m.status === 'Deviation' ? '✕' : '?'} {m.manufacturer}{m.chineseOrigin ? ' (CN)' : ''}
                     </span>
                   ))}
-                </div>
+                </div></EC>
               ),
             },
-            { key: 'supplier', label: 'Supplier', value: (r) => r.supplier },
-            { key: 'status', label: 'Status', value: (r) => r.status, render: (r) => <Badge text={r.status} /> },
-            { key: 'approval', label: 'Approval requirement', value: (r) => r.approval },
+            { key: 'supplier', label: 'Supplier', value: (r) => r.supplier, render: (r) => <EC coll="brands" id={r.ref} field="supplier" value={r.supplier} width={150} /> },
+            { key: 'status', label: 'Status', value: (r) => r.status, render: (r) => <EC coll="brands" id={r.ref} field="status" kind="select" options={ORDER.map((s) => [s, s])} value={r.status}><Badge text={r.status} /></EC> },
+            { key: 'approval', label: 'Approval requirement', value: (r) => r.approval, render: (r) => <EC coll="brands" id={r.ref} field="approval" kind="area" value={r.approval} /> },
           ]}
         />
       </Card>

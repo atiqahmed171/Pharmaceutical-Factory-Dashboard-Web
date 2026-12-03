@@ -185,6 +185,7 @@ export interface DashboardData {
   valueEngineering: VERow[];
   dataFlags: DataFlag[];
   riskImpacts?: Record<string, { value: number; basis: string }>;
+  riskOverrides?: Record<string, { severity?: string; costImpact?: number; action?: string }>;
   downloads?: { kind: 'video' | 'pdf'; title: string; file: string; note: string }[];
   sources: { file: string; used: string }[];
 }

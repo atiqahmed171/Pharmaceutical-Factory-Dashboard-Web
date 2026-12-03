@@ -12,6 +12,7 @@ import ValueEng from './tabs/ValueEng';
 import DataQuality from './tabs/DataQuality';
 import Downloads from './tabs/Downloads';
 import Edit from './tabs/Edit';
+import { EditCtx } from './editing';
 import { applyEdits, countEdits, loadEdits, saveEdits, type Edits } from './edits';
 
 const TABS = [
@@ -39,6 +40,7 @@ export default function App() {
   const [tab, setTab] = useState<TabId>(() => (TABS.find((t) => t.id === location.hash.slice(1))?.id ?? 'overview'));
   const [f, setF] = useState<Filters>(ALL);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editOn, setEditOn] = useState(false);
 
   useEffect(() => {
     // A standalone HTML build embeds the data as window.__DASHBOARD_DATA__.
@@ -82,6 +84,7 @@ export default function App() {
             <p>{d.project.location} · Client: {d.project.client} · Tender {d.project.tenderDate} · {d.project.contractType} contract · SAR</p>
           </div>
           <div className="top-actions">
+            <button className={`edit-toggle ${editOn ? 'on' : ''}`} onClick={() => setEditOn(!editOn)} title="Edit values directly in every tab">✎ Edit mode: {editOn ? 'On' : 'Off'}</button>
             {countEdits(edits) > 0 && <button className="edited-pill" title="Open the Edit data tab" onClick={() => setTab('edit')}>✎ {countEdits(edits)} edited</button>}
             <button className="btn" disabled={!!busy} onClick={() => run('xlsx')}>{busy === 'xlsx' ? 'Preparing…' : '⬇ Excel report'}</button>
             <button className="btn primary" disabled={!!busy} onClick={() => run('pdf')}>{busy === 'pdf' ? 'Preparing…' : '⬇ PDF report'}</button>
@@ -119,7 +122,9 @@ export default function App() {
             : 'This tab is organised by material / risk, so only the discipline filter applies.'}
         </span>
       </div>}
+      <EditCtx.Provider value={{ on: editOn, base, edits, setEdits }}>
       <main>
+        {editOn && <div className="edit-banner"><b>Edit mode is on.</b> Blue fields can be changed in every tab; changes recalculate all figures and reports, are saved in this browser, and turn red when edited. ↺ undoes one; the Edit data tab lists and resets everything.</div>}
         {d.project.demo && <div className="callout" style={{ marginBottom: 14 }}><b>Sample data.</b> {d.project.demo}</div>}
         {tab === 'overview' && <Overview d={d} f={f} />}
         {tab === 'scope' && <Scope d={d} f={f} />}
@@ -132,6 +137,7 @@ export default function App() {
         {tab === 'dl' && <Downloads d={d} />}
         {tab === 'edit' && base && <Edit base={base} d={d} edits={edits} setEdits={setEdits} />}
       </main>
+      </EditCtx.Provider>
       <div className="footer">Data extracted {d.generatedAt.slice(0, 16).replace('T', ' ')} UTC from the tender workbooks, submission plans, preferred manufacturers list and site plan. Items marked “Data unavailable – for review” are not in the sources.</div>
     </>
   );

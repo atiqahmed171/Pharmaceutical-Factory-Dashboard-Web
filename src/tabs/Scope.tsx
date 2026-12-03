@@ -1,6 +1,7 @@
 import { DISCIPLINE_COLORS, DISCIPLINES, filteredItems, fmt, sumBy } from '../calc';
 import type { DashboardData, Filters } from '../types';
 import { Badge, Card, DataTable, Money } from '../ui';
+import { EC } from '../editing';
 
 const EXCLUDED = /exclud/i;
 
@@ -28,14 +29,14 @@ export default function Scope({ d, f }: { d: DashboardData; f: Filters }) {
         <Card title="Exclusions" subtitle="From 'Price tags & assumptions' in the bill workbook">
           <ul className="list">
             {exclusions.map((e) => (
-              <li key={e.no}><Badge text="High" /> #{e.no}: {e.text}</li>
+              <li key={e.no}><Badge text="High" /> #{e.no}: <EC coll="notes" id={`PT-${e.no}`} field="text" kind="area" value={e.text} /></li>
             ))}
           </ul>
         </Card>
         <Card title="Key assumptions & qualifications" subtitle="Pricing basis stated by the estimator">
           <ul className="list">
             {assumptions.map((e) => (
-              <li key={e.no}>#{e.no}: {e.text}</li>
+              <li key={e.no}>#{e.no}: <EC coll="notes" id={`PT-${e.no}`} field="text" kind="area" value={e.text} /></li>
             ))}
           </ul>
         </Card>
@@ -44,7 +45,7 @@ export default function Scope({ d, f }: { d: DashboardData; f: Filters }) {
       <Card title="Key responsibilities (general conditions in the MEP bills)" subtitle="Apply to all electrical and mechanical bills">
         <ul className="list" style={{ columns: 2, columnGap: 32 }}>
           {d.generalNotes.map((n) => (
-            <li key={n.no}>{n.text}</li>
+            <li key={n.no}><EC coll="notes" id={`GN-${n.no}`} field="text" kind="area" value={n.text} /></li>
           ))}
         </ul>
       </Card>

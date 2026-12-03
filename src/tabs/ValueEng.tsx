@@ -1,6 +1,7 @@
 import { discColor, fmt, tadLines, tadTotals } from '../calc';
 import type { DashboardData, Filters } from '../types';
 import { Card, DiscChip, Kpi, Money, Unavailable } from '../ui';
+import { EC } from '../editing';
 
 export default function ValueEng({ d, f }: { d: DashboardData; f: Filters }) {
   const rows = d.valueEngineering.filter((v) => f.discipline === 'ALL' || v.discipline === f.discipline);
@@ -26,11 +27,11 @@ export default function ValueEng({ d, f }: { d: DashboardData; f: Filters }) {
         <Card key={v.id} className="ve-card" style={{ borderLeftColor: discColor(v.discipline) }} title={`${v.id} · ${v.title}`} subtitle={<><DiscChip name={v.discipline} /> · Source: {v.source}</>}>
           <div className="ve-grid">
             <div><h4>Original (specified)</h4>{v.original}</div>
-            <div><h4>Proposed</h4>{v.proposed}</div>
+            <div><h4>Proposed</h4><EC coll="ve" id={v.id} field="proposed" kind="area" value={v.proposed} /></div>
             <div><h4>BOQ value affected</h4>{v.valueAtStake == null ? <Unavailable /> : <>SAR {fmt(v.valueAtStake)} <span className="muted">({v.linkedItems.length} BOQ item{v.linkedItems.length === 1 ? '' : 's'}; direct SAR {fmt(v.directAtStake)})</span></>}</div>
-            <div><h4>Estimated saving</h4>{v.estimatedSaving == null ? <Unavailable note="No priced alternative in the sources" /> : <><Money v={v.estimatedSaving} />{v.savingBasis && <div className="muted">{v.savingBasis}</div>}</>}</div>
+            <div><h4>Estimated saving</h4><EC coll="ve" id={v.id} field="estimatedSaving" kind="num" value={v.estimatedSaving}>{v.estimatedSaving == null ? <Unavailable note="No priced alternative in the sources" /> : <><Money v={v.estimatedSaving} />{v.savingBasis && <div className="muted">{v.savingBasis}</div>}</>}</EC></div>
             <div><h4>Technical implications</h4>{v.implications}</div>
-            <div><h4>Recommendation</h4>{v.recommendation}</div>
+            <div><h4>Recommendation</h4><EC coll="ve" id={v.id} field="recommendation" kind="area" value={v.recommendation} /></div>
           </div>
         </Card>
       ))}

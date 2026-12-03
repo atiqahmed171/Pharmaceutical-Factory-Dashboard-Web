@@ -437,7 +437,11 @@ function baseRisks(d: DashboardData): Risk[] {
 export function applyRiskImpacts(d: DashboardData, risks: Risk[]): Risk[] {
   return risks.map((r) => {
     const o = d.riskImpacts?.[r.id];
-    return o ? { ...r, costImpact: o.value, impactBasis: o.basis } : r;
+    const x = o ? { ...r, costImpact: o.value, impactBasis: o.basis } : r;
+    const e = d.riskOverrides?.[r.id];
+    if (!e) return x;
+    return { ...x, ...(e.severity && { severity: e.severity as Risk['severity'] }), ...(e.action != null && { action: e.action }),
+      ...(e.costImpact != null && { costImpact: e.costImpact, impactBasis: 'Edited on the dashboard' }) };
   });
 }
 

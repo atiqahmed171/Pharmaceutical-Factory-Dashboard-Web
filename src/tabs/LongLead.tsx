@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import { fmtDate, isApproved, leadClass, orderBy, programme } from '../calc';
 import type { DashboardData, Filters } from '../types';
 import { Badge, Card, DataTable, DiscChip, Kpi, Unavailable } from '../ui';
+import { EC, useEditing } from '../editing';
 
 const CLASS_COLOR: Record<string, string> = { Critical: '#dc3c3d', High: '#f18a59', Medium: '#fbb315', Low: '#0aac23', Unknown: '#9aa0a6' };
 
@@ -25,6 +26,7 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
   const withOrder = rows.filter((r) => r.orderBy).sort((a, b) => +a.orderBy! - +b.orderBy!);
   const firstOrder = withOrder[0];
   const overdue = withOrder.filter((r) => prog.start && +r.orderBy! - +prog.start <= 30 * 864e5);
+  const { on: editOn } = useEditing();
   const brandStatus = new Map(d.brandComparison.map((b) => [b.ref, b.status]));
 
   return (
@@ -84,13 +86,13 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
             { key: 'mat', label: 'Equipment / material', value: (r) => r.material },
             { key: 'mfr', label: 'Proposed manufacturer', value: (r) => r.manufacturerText },
             { key: 'ls', label: 'Plan class', value: (r) => r.longShort ?? '' },
-            { key: 'lt', label: 'Lead time', value: (r) => r.leadMaxWeeks, render: (r) => r.leadTimeText ?? <Unavailable /> },
+            { key: 'lt', label: 'Lead time', value: (r) => r.leadMaxWeeks, render: (r) => (editOn ? <><EC coll="plan" id={r.ref} field="leadMinWeeks" kind="num" width={60} value={r.leadMinWeeks} /> – <EC coll="plan" id={r.ref} field="leadMaxWeeks" kind="num" width={60} value={r.leadMaxWeeks} /> wk</> : r.leadTimeText ?? <Unavailable />) },
             { key: 'days', label: 'Max days', value: (r) => r.maxDays, align: 'right' },
             { key: 'pct', label: '% of programme', value: (r) => r.maxDays, render: (r) => (r.maxDays == null ? '–' : `${Math.round((r.maxDays * 100) / spec)}%`), align: 'right' },
             { key: 'cls', label: 'Programme impact', value: (r) => ['Critical', 'High', 'Medium', 'Low', 'Unknown'].indexOf(r.cls), render: (r) => <Badge text={r.cls} /> },
             { key: 'brand', label: 'Brand status', value: (r) => brandStatus.get(r.ref) ?? '', render: (r) => <Badge text={brandStatus.get(r.ref) ?? 'Unknown'} /> },
             ...(firstOrder ? [{ key: 'ob', label: 'Order by', value: (r: (typeof rows)[number]) => (r.orderBy ? +r.orderBy : null), render: (r: (typeof rows)[number]) => fmtDate(r.orderBy) }] : []),
-            { key: 'sub', label: 'Submission', value: (r) => r.submissionPlanned ?? '', render: (r) => <span className="muted">{r.submissionPlanned ?? '–'} / status {r.approvalStatus ?? '–'}</span> },
+            { key: 'sub', label: 'Submission', value: (r) => r.submissionPlanned ?? '', render: (r) => <span className="muted">{r.submissionPlanned ?? '–'} / status <EC coll="plan" id={r.ref} field="approvalStatus" kind="select" options={[['A', 'A – Approved'], ['B', 'B – Approved w/ comments'], ['C', 'C – Revise'], ['P', 'P – Pending']]} value={r.approvalStatus}>{r.approvalStatus ?? '–'}</EC></span> },
           ]}
         />
         <p className="muted">Programme impact class: Critical ≥ 12 weeks, High 8–12, Medium 4–8, Low &lt; 4 (max quoted lead time). Items that are also brand deviations need approval before ordering, which extends the effective lead time.</p>
