@@ -285,7 +285,7 @@ def main():
     d["sources"] = [{"file": "Sample data", "used": "All figures, names and brands on this page are fictional, generated for demonstration."}]
     d["generatedAt"] = d["generatedAt"]
     d["downloads"] = [
-        {"kind": "video", "title": "Dashboard walkthrough", "file": "media/dashboard-walkthrough.mp4", "note": "3.5 min guided tour of every tab, including editing, with narration and captions"},
+        {"kind": "video", "title": "Dashboard walkthrough", "file": "media/dashboard-walkthrough.mp4", "note": "4 min guided tour of every tab, including Edit mode, with narration and captions"},
         {"kind": "pdf", "title": "Dashboard (visual)", "file": "media/sample-dashboard-visual.pdf", "note": "8 pages, one per tab, as shown on screen"},
         {"kind": "pdf", "title": "Full report", "file": "media/sample-dashboard-full-report.pdf", "note": "33 pages, landscape A4, every table in full"},
     ]
