@@ -35,8 +35,10 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('./data/dashboard-data.json')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    // A standalone HTML build embeds the data as window.__DASHBOARD_DATA__.
+    const embedded = (window as unknown as { __DASHBOARD_DATA__?: DashboardData }).__DASHBOARD_DATA__;
+    (embedded ? Promise.resolve(embedded) : fetch('./data/dashboard-data.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))))
       .then(setD)
       .catch((e) => setErr(String(e)));
   }, []);
