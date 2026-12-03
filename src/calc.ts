@@ -19,6 +19,14 @@ export const DISCIPLINE_COLORS: Record<string, string> = {
   'Equipment & Conveying': '#ee7fac',
   'General Requirements': '#008a17',
 };
+export const discColor = (d: string) => DISCIPLINE_COLORS[d] ?? '#9aa0a6';
+/** Mix a hex colour with white; t = 0 keeps the colour, t = 1 is white. */
+export function tint(hex: string, t: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (s: number) => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * t);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+}
+export const COST_SHADES = { direct: 0, indirect: 0.4, profit: 0.65 };
 export const COST_COLORS = { direct: '#257de0', indirect: '#f47230', profit: '#00b894' };
 export const STATUS = { good: '#0aac23', warning: '#fbb315', serious: '#f18a59', critical: '#dc3c3d' };
 

@@ -1,7 +1,7 @@
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { fmt, tadLines, tadTotals, type TadLine } from '../calc';
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { discColor, fmt, tadLines, tadTotals, tint, type TadLine } from '../calc';
 import type { DashboardData, Filters } from '../types';
-import { Card, ChartTooltip, DataTable, Kpi, Money, sarAxis, type Column } from '../ui';
+import { Card, ChartTooltip, DataTable, DiscLegend, Kpi, Money, sarAxis, type Column } from '../ui';
 
 const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
@@ -11,9 +11,9 @@ export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
   const t = tadTotals(lines);
   const savings = lines.filter((l) => l.amount < 0).sort((a, b) => a.amount - b.amount);
   const adds = lines.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount);
-  const byBill = new Map<string, { bill: string; Additions: number; Omissions: number }>();
+  const byBill = new Map<string, { bill: string; discipline: string; Additions: number; Omissions: number }>();
   for (const l of lines) {
-    const e = byBill.get(l.billLabel) ?? { bill: l.billLabel, Additions: 0, Omissions: 0 };
+    const e = byBill.get(l.billLabel) ?? { bill: l.billLabel, discipline: l.discipline, Additions: 0, Omissions: 0 };
     if (l.amount > 0) e.Additions += l.amount; else e.Omissions += l.amount;
     byBill.set(l.billLabel, e);
   }
@@ -23,7 +23,7 @@ export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
   const rateDiff = d.items.filter((i) => i.tadRate != null && i.rate != null && Math.abs(i.tadRate - i.rate) > 0.05 && (f.discipline === 'ALL' || i.discipline === f.discipline));
 
   const cols: Column<TadLine>[] = [
-    { key: 'bill', label: 'Bill', value: (r) => r.billLabel },
+    { key: 'bill', label: 'Bill', value: (r) => r.billLabel, render: (r) => <span className="disc-chip" title={r.discipline}><i className="swatch" style={{ background: discColor(r.discipline) }} />{r.billLabel}</span> },
     { key: 'code', label: 'Item', value: (r) => r.code },
     { key: 'desc', label: 'Description', value: (r) => r.description, render: (r) => <span title={r.description}>{short(r.description)}</span> },
     { key: 'unit', label: 'Unit', value: (r) => r.unit },
@@ -56,11 +56,12 @@ export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
             <YAxis type="category" dataKey="bill" width={250} fontSize={11.5} stroke="#666" />
             <ReferenceLine x={0} stroke="#999" />
             <Tooltip content={<ChartTooltip />} cursor={{ fill: '#f3f4f6' }} />
-            <Bar dataKey="Additions" stackId="a" fill="#ec4647" radius={[0, 4, 4, 0]} />
-            <Bar dataKey="Omissions" stackId="a" fill="#257de0" radius={[4, 0, 0, 4]} />
+            <Bar dataKey="Additions" stackId="a" radius={[0, 4, 4, 0]}>{chart.map((c) => <Cell key={c.bill} fill={discColor(c.discipline)} />)}</Bar>
+            <Bar dataKey="Omissions" stackId="a" radius={[4, 0, 0, 4]}>{chart.map((c) => <Cell key={c.bill} fill={tint(discColor(c.discipline), 0.5)} />)}</Bar>
           </BarChart>
         </ResponsiveContainer>
-        <div className="legend"><span><i className="swatch" style={{ background: '#ec4647' }} />Additions (cost increase)</span><span><i className="swatch" style={{ background: '#257de0' }} />Omissions (saving)</span></div>
+        <DiscLegend names={[...new Set(chart.map((c) => c.discipline))]} />
+        <div className="legend"><span>Right of zero (solid) = additions (cost increase)</span><span>Left of zero (light) = omissions (saving)</span></div>
       </Card>
       <div className="grid g2">
         <Card title="Top 10 cost savings (omitted quantities)">

@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fmtDate, isApproved, leadClass, orderBy, programme } from '../calc';
 import type { DashboardData, Filters } from '../types';
-import { Badge, Card, DataTable, Kpi, Unavailable } from '../ui';
+import { Badge, Card, DataTable, DiscChip, Kpi, Unavailable } from '../ui';
 
 const CLASS_COLOR: Record<string, string> = { Critical: '#dc3c3d', High: '#f18a59', Medium: '#fbb315', Low: '#0aac23', Unknown: '#9aa0a6' };
 
@@ -80,7 +80,7 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
           pageSize={25}
           columns={[
             { key: 'ref', label: 'Ref', value: (r) => r.ref },
-            { key: 'disc', label: 'Discipline', value: (r) => r.discipline, render: (r) => <>{r.discipline}<div className="muted">{r.system}</div></> },
+            { key: 'disc', label: 'Discipline', value: (r) => r.discipline, render: (r) => <DiscChip name={r.discipline} sub={r.system} /> },
             { key: 'mat', label: 'Equipment / material', value: (r) => r.material },
             { key: 'mfr', label: 'Proposed manufacturer', value: (r) => r.manufacturerText },
             { key: 'ls', label: 'Plan class', value: (r) => r.longShort ?? '' },

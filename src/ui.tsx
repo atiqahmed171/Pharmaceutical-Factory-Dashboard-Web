@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { fmt } from './calc';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { discColor, fmt } from './calc';
 
 export const UNAVAILABLE = 'Data unavailable – for review';
 
@@ -28,7 +28,9 @@ export function Kpi({
   sub,
   tone,
   unavailable,
+  color,
 }: {
+  color?: string;
   label: string;
   value: ReactNode;
   sub?: ReactNode;
@@ -36,7 +38,7 @@ export function Kpi({
   unavailable?: boolean;
 }) {
   return (
-    <div className={`kpi ${tone ?? 'neutral'}`}>
+    <div className={`kpi ${tone ?? 'neutral'}`} style={color ? { borderLeftColor: color } : undefined}>
       <div className="kpi-label">{label}</div>
       <div className="kpi-value">{unavailable ? <Unavailable /> : value}</div>
       {sub && <div className="kpi-sub">{sub}</div>}
@@ -44,9 +46,9 @@ export function Kpi({
   );
 }
 
-export function Card({ title, subtitle, children, actions, className }: { title?: ReactNode; subtitle?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
+export function Card({ title, subtitle, children, actions, className, style }: { title?: ReactNode; subtitle?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <section className={`card ${className ?? ''}`}>
+    <section className={`card ${className ?? ''}`} style={style}>
       {(title || actions) && (
         <header className="card-head">
           <div>
@@ -185,3 +187,27 @@ export function ChartTooltip({ active, payload, label, unit = 'SAR' }: { active?
 }
 
 export const sarAxis = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(0)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(0)}k` : `${v}`);
+
+export function DiscChip({ name, sub }: { name: string; sub?: ReactNode }) {
+  return (
+    <span className="disc-chip">
+      <i className="swatch" style={{ background: discColor(name) }} />
+      <span>{name}{sub && <div className="muted">{sub}</div>}</span>
+    </span>
+  );
+}
+
+export function DiscLegend({ names }: { names: string[] }) {
+  return <div className="legend">{names.map((n) => <span key={n}><i className="swatch" style={{ background: discColor(n) }} />{n}</span>)}</div>;
+}
+
+/** Y-axis tick for category axes that list disciplines: a colour swatch before the name. */
+export function DiscTick(props: unknown) {
+  const { x, y, payload } = props as { x: number; y: number; payload: { value: string } };
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text x={-18} y={0} dy={4} textAnchor="end" fontSize={12} fill="#444">{payload.value}</text>
+      <rect x={-14} y={-5} width={10} height={10} rx={2} fill={discColor(payload.value)} />
+    </g>
+  );
+}

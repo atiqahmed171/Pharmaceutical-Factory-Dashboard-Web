@@ -1,7 +1,7 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts';
-import { byDiscipline, costRows, fmtDate, hasFlag, COST_COLORS, DISCIPLINE_COLORS, fmt, isFiltered, programme, sumBy, tadLines, tadTotals } from '../calc';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts';
+import { byDiscipline, costRows, fmtDate, hasFlag, COST_SHADES, DISCIPLINE_COLORS, discColor, tint, fmt, isFiltered, programme, sumBy, tadLines, tadTotals } from '../calc';
 import type { DashboardData, Filters } from '../types';
-import { Card, ChartTooltip, DataTable, Kpi, Money, sarAxis, Unavailable } from '../ui';
+import { Card, ChartTooltip, DataTable, DiscChip, DiscLegend, DiscTick, Kpi, Money, sarAxis, Unavailable } from '../ui';
 
 const pct = (v: number | null | undefined) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`);
 
@@ -66,23 +66,39 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
         <Kpi label="Built-up area (cost basis)" value={`${fmt(s.builtUpArea)} m²`} tone={hasFlag(d, 'Built-up area') ? 'warning' : 'neutral'} sub={`Site plan footprint: ${fmt(d.site.builtUpArea, 2)} m²`} />
       </div>
 
+      <div className="share-bar" title="Share of selling price by discipline">
+        {disc.filter((x) => x.selling > 0).map((x) => (
+          <div key={x.discipline} style={{ width: `${(x.selling / (tot.selling || 1)) * 100}%`, background: discColor(x.discipline) }} title={`${x.discipline}: ${pct(x.selling / (tot.selling || 1))}`} />
+        ))}
+      </div>
+      <div className="kpis disc-kpis">
+        {disc.map((x) => (
+          <Kpi key={x.discipline} color={discColor(x.discipline)} label={x.discipline} value={`SAR ${fmt(x.selling)}`}
+            sub={`${pct(tot.selling ? x.selling / tot.selling : null)} of selling · direct SAR ${fmt(x.direct)}`} />
+        ))}
+      </div>
+
       <div className="grid g2">
         <Card title="Cost breakdown by discipline" subtitle="Direct cost, overhead and profit stacked to the selling price (SAR)">
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={disc} layout="vertical" margin={{ left: 20, right: 20 }} barCategoryGap={10}>
               <CartesianGrid horizontal={false} stroke="#e7e7e7" />
               <XAxis type="number" tickFormatter={sarAxis} stroke="#666" fontSize={12} />
-              <YAxis type="category" dataKey="discipline" width={150} stroke="#666" fontSize={12} />
+              <YAxis type="category" dataKey="discipline" width={170} stroke="#666" fontSize={12} tick={DiscTick} />
               <Tooltip content={<ChartTooltip />} cursor={{ fill: '#f3f4f6' }} />
-              <Bar dataKey="direct" name="Direct cost" stackId="a" fill={COST_COLORS.direct} stroke="#fff" strokeWidth={2} />
-              <Bar dataKey="indirect" name="Overhead" stackId="a" fill={COST_COLORS.indirect} stroke="#fff" strokeWidth={2} />
-              <Bar dataKey="profit" name="Profit" stackId="a" fill={COST_COLORS.profit} stroke="#fff" strokeWidth={2} radius={[0, 4, 4, 0]} />
+              {(['direct', 'indirect', 'profit'] as const).map((k) => (
+                <Bar key={k} dataKey={k} name={k === 'direct' ? 'Direct cost' : k === 'indirect' ? 'Overhead' : 'Profit'} stackId="a" stroke="#fff" strokeWidth={2}
+                  radius={k === 'profit' ? [0, 4, 4, 0] : undefined}>
+                  {disc.map((x) => <Cell key={x.discipline} fill={tint(discColor(x.discipline), COST_SHADES[k])} />)}
+                </Bar>
+              ))}
             </BarChart>
           </ResponsiveContainer>
+          <DiscLegend names={disc.map((x) => x.discipline)} />
           <div className="legend">
-            <span><i className="swatch" style={{ background: COST_COLORS.direct }} />Direct cost</span>
-            <span><i className="swatch" style={{ background: COST_COLORS.indirect }} />Overhead</span>
-            <span><i className="swatch" style={{ background: COST_COLORS.profit }} />Profit</span>
+            <span><i className="swatch" style={{ background: '#555' }} />Darkest = direct cost</span>
+            <span><i className="swatch" style={{ background: tint('#555555', COST_SHADES.indirect) }} />Medium = overhead</span>
+            <span><i className="swatch" style={{ background: tint('#555555', COST_SHADES.profit) }} />Lightest = profit</span>
           </div>
         </Card>
 
@@ -98,7 +114,7 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
             <tbody>
               {disc.map((x) => (
                 <tr key={x.discipline}>
-                  <td><span className="swatch" style={{ background: DISCIPLINE_COLORS[x.discipline], marginRight: 6 }} />{x.discipline}</td>
+                  <td><DiscChip name={x.discipline} /></td>
                   <td align="right"><Money v={x.direct} /></td>
                   <td align="right"><Money v={x.indirect} /></td>
                   <td align="right"><Money v={x.profit} /></td>
@@ -178,14 +194,14 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
             <BarChart data={tadByDisc} layout="vertical" stackOffset="sign" margin={{ left: 10, right: 16 }}>
               <CartesianGrid horizontal={false} stroke="#e7e7e7" />
               <XAxis type="number" tickFormatter={sarAxis} fontSize={11} stroke="#666" />
-              <YAxis type="category" dataKey="discipline" width={120} fontSize={11} stroke="#666" />
+              <YAxis type="category" dataKey="discipline" width={150} fontSize={11} stroke="#666" tick={DiscTick} />
               <ReferenceLine x={0} stroke="#999" />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="Additions" stackId="t" fill="#ec4647" />
-              <Bar dataKey="Omissions" stackId="t" fill="#257de0" />
+              <Bar dataKey="Additions" stackId="t">{tadByDisc.map((x) => <Cell key={x.discipline} fill={discColor(x.discipline)} />)}</Bar>
+              <Bar dataKey="Omissions" stackId="t">{tadByDisc.map((x) => <Cell key={x.discipline} fill={tint(discColor(x.discipline), 0.5)} />)}</Bar>
             </BarChart>
           </ResponsiveContainer>
-          <div className="legend"><span><i className="swatch" style={{ background: '#ec4647' }} />Additions</span><span><i className="swatch" style={{ background: '#257de0' }} />Omissions</span></div>
+          <div className="legend"><span>Right of zero (solid) = additions</span><span>Left of zero (light) = omissions</span></div>
         </Card>
       </div>
 
@@ -234,7 +250,7 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
           pageSize={30}
           columns={[
             { key: 'label', label: 'Bill', value: (r) => r.label },
-            { key: 'discipline', label: 'Discipline', value: (r) => r.discipline },
+            { key: 'discipline', label: 'Discipline', value: (r) => r.discipline, render: (r) => <DiscChip name={r.discipline} /> },
             { key: 'direct', label: 'Direct (SAR)', value: (r) => r.direct, render: (r) => <Money v={r.direct} />, align: 'right' },
             { key: 'indirect', label: 'Overhead', value: (r) => r.indirect, render: (r) => <Money v={r.indirect} />, align: 'right' },
             { key: 'profit', label: 'Profit', value: (r) => r.profit, render: (r) => <Money v={r.profit} />, align: 'right' },

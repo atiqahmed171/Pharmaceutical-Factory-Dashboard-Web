@@ -1,6 +1,6 @@
-import { fmt, tadLines, tadTotals } from '../calc';
+import { discColor, fmt, tadLines, tadTotals } from '../calc';
 import type { DashboardData, Filters } from '../types';
-import { Card, Kpi, Money, Unavailable } from '../ui';
+import { Card, DiscChip, Kpi, Money, Unavailable } from '../ui';
 
 export default function ValueEng({ d, f }: { d: DashboardData; f: Filters }) {
   const rows = d.valueEngineering.filter((v) => f.discipline === 'ALL' || v.discipline === f.discipline);
@@ -23,7 +23,7 @@ export default function ValueEng({ d, f }: { d: DashboardData; f: Filters }) {
         proposal touches.
       </div>}
       {rows.map((v) => (
-        <Card key={v.id} className="ve-card" title={`${v.id} · ${v.title}`} subtitle={`${v.discipline} · Source: ${v.source}`}>
+        <Card key={v.id} className="ve-card" style={{ borderLeftColor: discColor(v.discipline) }} title={`${v.id} · ${v.title}`} subtitle={<><DiscChip name={v.discipline} /> · Source: {v.source}</>}>
           <div className="ve-grid">
             <div><h4>Original (specified)</h4>{v.original}</div>
             <div><h4>Proposed</h4>{v.proposed}</div>

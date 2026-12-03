@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DashboardData, Filters } from '../types';
-import { Badge, Card, ChartTooltip, DataTable, Kpi, Unavailable } from '../ui';
+import { Badge, Card, ChartTooltip, DataTable, DiscChip, DiscTick, Kpi, Unavailable } from '../ui';
 
 const ORDER = ['Compliant', 'Partial - alternative proposed', 'Deviation', 'No specified list'];
 const COLORS: Record<string, string> = { Compliant: '#0aac23', 'Partial - alternative proposed': '#fbb315', Deviation: '#dc3c3d', 'No specified list': '#9aa0a6' };
@@ -39,7 +39,7 @@ export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
             <BarChart data={chart} layout="vertical" margin={{ left: 10, right: 20 }}>
               <CartesianGrid horizontal={false} stroke="#e7e7e7" />
               <XAxis type="number" allowDecimals={false} fontSize={12} stroke="#666" />
-              <YAxis type="category" dataKey="discipline" width={140} fontSize={12} stroke="#666" />
+              <YAxis type="category" dataKey="discipline" width={180} fontSize={12} stroke="#666" tick={DiscTick} />
               <Tooltip content={<ChartTooltip unit="items" />} />
               {ORDER.map((s) => <Bar key={s} dataKey={s} stackId="a" fill={COLORS[s]} stroke="#fff" strokeWidth={2} />)}
             </BarChart>
@@ -58,6 +58,7 @@ export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
           pageSize={20}
           columns={[
             { key: 'ref', label: 'Ref', value: (r) => r.ref },
+            { key: 'disc', label: 'Discipline', value: (r) => r.discipline, render: (r) => <DiscChip name={r.discipline} /> },
             { key: 'material', label: 'Material', value: (r) => r.material, render: (r) => <><b>{r.material}</b><div className="muted">{r.system}</div></> },
             { key: 'specified', label: 'Specified (preferred list)', value: (r) => r.specified ?? '', render: (r) => r.specified ? <><div>{r.specified}</div><div className="muted">{r.specifiedItems.join('; ')}</div></> : <Unavailable /> },
             {

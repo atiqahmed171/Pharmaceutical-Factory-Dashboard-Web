@@ -1,6 +1,6 @@
 import { riskRegister } from '../calc';
 import type { DashboardData, Filters } from '../types';
-import { Badge, Card, DataTable, Kpi, Money, Unavailable } from '../ui';
+import { Badge, Card, DataTable, DiscChip, Kpi, Money, Unavailable } from '../ui';
 
 export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
   const all = riskRegister(d);
@@ -26,7 +26,7 @@ export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
             columns={[
               { key: 'id', label: 'ID', value: (r) => r.id, width: '70px' },
               { key: 'sev', label: 'Severity', value: (r) => ['Critical', 'High', 'Medium'].indexOf(r.severity), render: (r) => <Badge text={r.severity} /> },
-              { key: 'item', label: 'Item', value: (r) => r.item, render: (r) => <><b>{r.item}</b><div className="muted">{r.discipline}</div></> },
+              { key: 'item', label: 'Item', value: (r) => r.item, render: (r) => <><b>{r.item}</b><div className="muted"><DiscChip name={r.discipline} /></div></> },
               { key: 'reason', label: 'Reason', value: (r) => r.reason, width: '34%' },
               {
                 key: 'impact', label: 'Cost impact (SAR)', value: (r) => r.costImpact, align: 'right',

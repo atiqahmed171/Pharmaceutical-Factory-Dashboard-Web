@@ -116,3 +116,12 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
 .loading { padding: 80px; text-align: center; color: var(--ink-2); }
 .summary-table td:first-child { color: var(--ink-2); }
 .summary-table td { padding: 6px 8px; }
+
+.disc-chip { display: inline-flex; align-items: flex-start; gap: 6px; }
+.disc-chip .swatch { margin-top: 4px; flex: none; }
+.disc-kpis { margin-top: -4px; }
+.disc-kpis .kpi { border-left-width: 6px; }
+.disc-kpis .kpi-value { font-size: 19px; }
+.share-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 0 0 16px; }
+.share-bar > div { height: 100%; border-right: 2px solid #fff; }
+.share-bar > div:last-child { border-right: 0; }

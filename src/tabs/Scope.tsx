@@ -58,6 +58,7 @@ export default function Scope({ d, f }: { d: DashboardData; f: Filters }) {
           <Card
             key={disc}
             className="scope-disc"
+            style={{ borderTopColor: DISCIPLINE_COLORS[disc] }}
             title={<><span className="swatch" style={{ background: DISCIPLINE_COLORS[disc], marginRight: 8 }} />{disc}</>}
             subtitle={`${bills.length} bill(s) · ${secs.length} work sections · ${fmt(items.filter((i) => i.discipline === disc).length)} priced items · SAR ${fmt(total)} (inclusions = priced sections)`}
           >
