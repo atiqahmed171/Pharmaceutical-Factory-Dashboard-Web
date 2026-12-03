@@ -1,0 +1,5 @@
+{
+  "name": "pharma-dashboard-marketplace",
+  "owner": { "name": "atiqahmed171" },
+  "plugins": [{ "name": "pharma-dashboard", "source": "./plugins/pharma-dashboard", "description": "Sample pharmaceutical plant project dashboard in a pane beside the chat" }]
+}

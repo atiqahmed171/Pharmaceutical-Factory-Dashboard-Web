@@ -51,3 +51,12 @@ npm run build      # static site in dist/
 
 `.github/workflows/pages.yml` publishes the built site to GitHub Pages on every push to `main`
 (enable Pages with source "GitHub Actions" in the repository settings).
+
+## Claude plugin
+
+`plugins/pharma-dashboard` is a Claude Code plugin that shows the sample-data dashboard in a pane beside the chat (`/pharma-dashboard`). Install it with:
+
+```
+/plugin marketplace add atiqahmed171/pharmaceutical-factory-dashboard-web
+/plugin install pharma-dashboard@pharma-dashboard-marketplace
+```
