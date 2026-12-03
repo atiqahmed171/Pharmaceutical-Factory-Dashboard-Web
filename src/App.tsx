@@ -11,6 +11,8 @@ import Quantities from './tabs/Quantities';
 import ValueEng from './tabs/ValueEng';
 import DataQuality from './tabs/DataQuality';
 import Downloads from './tabs/Downloads';
+import Edit from './tabs/Edit';
+import { applyEdits, countEdits, loadEdits, saveEdits, type Edits } from './edits';
 
 const TABS = [
   { id: 'overview', label: 'Main Dashboard' },
@@ -21,6 +23,7 @@ const TABS = [
   { id: 'qty', label: '5 · Quantity & Cost Analysis' },
   { id: 've', label: '6 · Value Engineering' },
   { id: 'dq', label: 'Data Review' },
+  { id: 'edit', label: '✎ Edit data' },
   { id: 'dl', label: 'Downloads' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -28,7 +31,10 @@ type TabId = (typeof TABS)[number]['id'];
 const ALL: Filters = { building: 'ALL', floor: 'ALL', discipline: 'ALL' };
 
 export default function App() {
-  const [d, setD] = useState<DashboardData | null>(null);
+  const [base, setBase] = useState<DashboardData | null>(null);
+  const [edits, setEditsState] = useState<Edits>({});
+  const d = useMemo(() => (base ? applyEdits(base, edits) : null), [base, edits]);
+  const setEdits = (e: Edits) => { setEditsState(e); if (base) saveEdits(base, e); };
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>(() => (TABS.find((t) => t.id === location.hash.slice(1))?.id ?? 'overview'));
   const [f, setF] = useState<Filters>(ALL);
@@ -39,7 +45,7 @@ export default function App() {
     const embedded = (window as unknown as { __DASHBOARD_DATA__?: DashboardData }).__DASHBOARD_DATA__;
     (embedded ? Promise.resolve(embedded) : fetch('./data/dashboard-data.json')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))))
-      .then(setD)
+      .then((x: DashboardData) => { setBase(x); setEditsState(loadEdits(x)); })
       .catch((e) => setErr(String(e)));
   }, []);
   useEffect(() => { history.replaceState(null, '', `#${tab}`); }, [tab]);
@@ -76,6 +82,7 @@ export default function App() {
             <p>{d.project.location} · Client: {d.project.client} · Tender {d.project.tenderDate} · {d.project.contractType} contract · SAR</p>
           </div>
           <div className="top-actions">
+            {countEdits(edits) > 0 && <button className="edited-pill" title="Open the Edit data tab" onClick={() => setTab('edit')}>✎ {countEdits(edits)} edited</button>}
             <button className="btn" disabled={!!busy} onClick={() => run('xlsx')}>{busy === 'xlsx' ? 'Preparing…' : '⬇ Excel report'}</button>
             <button className="btn primary" disabled={!!busy} onClick={() => run('pdf')}>{busy === 'pdf' ? 'Preparing…' : '⬇ PDF report'}</button>
           </div>
@@ -86,7 +93,7 @@ export default function App() {
           ))}
         </nav>
       </header>
-      <div className="filters">
+      {tab !== 'edit' && <div className="filters">
         <label>Building
           <select value={f.building} onChange={(e) => setF({ ...f, building: e.target.value })} disabled={!tabUsesBuildingFloor}>
             <option value="ALL">All buildings</option>
@@ -111,7 +118,7 @@ export default function App() {
             ? 'BOQs are organised by building; floor is only known where an item description names it ("Not specified" otherwise).'
             : 'This tab is organised by material / risk, so only the discipline filter applies.'}
         </span>
-      </div>
+      </div>}
       <main>
         {d.project.demo && <div className="callout" style={{ marginBottom: 14 }}><b>Sample data.</b> {d.project.demo}</div>}
         {tab === 'overview' && <Overview d={d} f={f} />}
@@ -123,6 +130,7 @@ export default function App() {
         {tab === 've' && <ValueEng d={d} f={f} />}
         {tab === 'dq' && <DataQuality d={d} />}
         {tab === 'dl' && <Downloads d={d} />}
+        {tab === 'edit' && base && <Edit base={base} d={d} edits={edits} setEdits={setEdits} />}
       </main>
       <div className="footer">Data extracted {d.generatedAt.slice(0, 16).replace('T', ' ')} UTC from the tender workbooks, submission plans, preferred manufacturers list and site plan. Items marked “Data unavailable – for review” are not in the sources.</div>
     </>
