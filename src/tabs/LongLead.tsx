@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { leadClass } from '../calc';
+import { fmtDate, isApproved, leadClass, orderBy, programme } from '../calc';
 import type { DashboardData, Filters } from '../types';
 import { Badge, Card, DataTable, Kpi, Unavailable } from '../ui';
 
@@ -9,7 +9,7 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
   const spec = d.programme.specifiedDays;
   const rows = d.submissionPlans.items
     .filter((p) => f.discipline === 'ALL' || p.discipline === f.discipline)
-    .map((p) => ({ ...p, cls: leadClass(p), maxDays: p.leadMaxWeeks != null ? Math.round(p.leadMaxWeeks * 7) : null }))
+    .map((p) => ({ ...p, cls: leadClass(p), maxDays: p.leadMaxWeeks != null ? Math.round(p.leadMaxWeeks * 7) : null, orderBy: orderBy(d, p) }))
     .sort((a, b) => (b.leadMaxWeeks ?? 0) - (a.leadMaxWeeks ?? 0));
   const longRows = rows.filter((r) => r.longShort === 'LONG');
   const chart = rows.filter((r) => (r.leadMaxWeeks ?? 0) >= 8).map((r) => ({
@@ -20,6 +20,11 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
   }));
   const maxW = Math.max(0, ...rows.map((r) => r.leadMaxWeeks ?? 0));
   const n = (c: string) => rows.filter((r) => r.cls === c).length;
+  const prog = programme(d);
+  const approved = rows.filter((r) => isApproved(r.approvalStatus)).length;
+  const withOrder = rows.filter((r) => r.orderBy).sort((a, b) => +a.orderBy! - +b.orderBy!);
+  const firstOrder = withOrder[0];
+  const overdue = withOrder.filter((r) => prog.start && +r.orderBy! - +prog.start <= 30 * 864e5);
   const brandStatus = new Map(d.brandComparison.map((b) => [b.ref, b.status]));
 
   return (
@@ -29,13 +34,22 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
         <Kpi label="Critical (≥ 12 weeks)" value={n('Critical')} tone="critical" />
         <Kpi label="High (8–12 weeks)" value={n('High')} tone="warning" />
         <Kpi label="Longest lead time" value={`${maxW} weeks`} sub={`${Math.round((maxW * 7 * 100) / spec)}% of the ${spec}-day programme`} tone="critical" />
-        <Kpi label="Submittals approved" value={`0 / ${rows.length}`} tone="critical" sub="All pending; planned submission dates TBC" />
-        <Kpi label="Latest order dates" value="" unavailable sub="Needs start date (TBC) and approval durations" />
+        <Kpi label="Submittals approved" value={`${approved} / ${rows.length}`} tone={approved === rows.length ? 'good' : 'critical'} sub={approved ? 'Approved or approved with comments' : 'All pending; planned submission dates TBC'} />
+        {firstOrder
+          ? <Kpi label="Earliest order-by date" value={fmtDate(firstOrder.orderBy)} tone="critical" sub={`${firstOrder.ref} ${firstOrder.material}`} />
+          : <Kpi label="Latest order dates" value="" unavailable sub="Needs start date (TBC) and approval durations" />}
       </div>
-      <div className="callout critical">
-        Programme impact is shown as lead time against the {spec}-day programme. Order-by dates and float cannot be calculated because the start date,
-        submittal approval periods and installation sequence are not in the source documents. Lead times exclude submittal approval time.
-      </div>
+      {firstOrder ? (
+        <div className="callout">
+          Order-by date = start date ({fmtDate(prog.start)}) + day the item is needed on site − maximum lead time. {overdue.length} item(s) must be ordered
+          within 30 days of the start date.
+        </div>
+      ) : (
+        <div className="callout critical">
+          Programme impact is shown as lead time against the {spec}-day programme. Order-by dates and float cannot be calculated because the start date,
+          submittal approval periods and installation sequence are not in the source documents. Lead times exclude submittal approval time.
+        </div>
+      )}
       <Card title="Lead time range – items of 8 weeks or more" subtitle="Bars run from minimum to maximum quoted lead time (weeks). Colour = lead-time class.">
         <ResponsiveContainer width="100%" height={Math.max(220, chart.length * 26 + 40)}>
           <BarChart data={chart} layout="vertical" margin={{ left: 20, right: 30 }} barCategoryGap={6}>
@@ -75,6 +89,7 @@ export default function LongLead({ d, f }: { d: DashboardData; f: Filters }) {
             { key: 'pct', label: '% of programme', value: (r) => r.maxDays, render: (r) => (r.maxDays == null ? '–' : `${Math.round((r.maxDays * 100) / spec)}%`), align: 'right' },
             { key: 'cls', label: 'Programme impact', value: (r) => ['Critical', 'High', 'Medium', 'Low', 'Unknown'].indexOf(r.cls), render: (r) => <Badge text={r.cls} /> },
             { key: 'brand', label: 'Brand status', value: (r) => brandStatus.get(r.ref) ?? '', render: (r) => <Badge text={brandStatus.get(r.ref) ?? 'Unknown'} /> },
+            ...(firstOrder ? [{ key: 'ob', label: 'Order by', value: (r: (typeof rows)[number]) => (r.orderBy ? +r.orderBy : null), render: (r: (typeof rows)[number]) => fmtDate(r.orderBy) }] : []),
             { key: 'sub', label: 'Submission', value: (r) => r.submissionPlanned ?? '', render: (r) => <span className="muted">{r.submissionPlanned ?? '–'} / status {r.approvalStatus ?? '–'}</span> },
           ]}
         />

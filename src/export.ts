@@ -41,11 +41,13 @@ export function buildReport(d: DashboardData, f: Filters): Sheet[] {
         ['Tender adjustment – omissions (SAR)', t.omissions, ''],
         ['Tender adjustment – net (SAR)', t.net, ''],
         ['Buildings', d.site.buildingsOnPlan.length, d.site.buildingsOnPlan.map((b) => `${b.code} ${b.name}`).join('; ')],
-        ['Floors', d.costBreakdown.summary.numberOfFloors, 'Project level (CostBreakdown); per-building floors – ' + NA],
-        ['Offices', NA, 'Not stated in sources'],
+        d.site.floorsByBuilding
+          ? ['Floors', d.costBreakdown.summary.numberOfFloors, Object.entries(d.site.floorsByBuilding).map(([b, fl]) => `${b}: ${fl.join(', ')}`).join('; ')]
+          : ['Floors', d.costBreakdown.summary.numberOfFloors, 'Project level (CostBreakdown); per-building floors – ' + NA],
+        d.site.offices != null ? ['Offices', d.site.offices, ''] : ['Offices', NA, 'Not stated in sources'],
         ['Total lot area (m²)', d.site.totalLotArea, d.site.source],
         ['Built-up area – site plan (m²)', d.site.builtUpArea, ''],
-        ['Built-up area – cost basis (m²)', d.costBreakdown.summary.builtUpArea, 'Differs from site plan – for review'],
+        ['Built-up area – cost basis (m²)', d.costBreakdown.summary.builtUpArea, d.dataFlags.some((x) => x.item === 'Built-up area') ? 'Differs from site plan – for review' : 'Gross floor area'],
       ],
     },
     {

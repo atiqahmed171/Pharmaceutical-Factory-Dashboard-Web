@@ -7,6 +7,7 @@ const short = (s: string, n = 90) => (s.length > n ? s.slice(0, n - 1) + '…' :
 
 export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
   const lines = tadLines(d, f);
+  const noTad = d.costBreakdown.bills.filter((b) => !(b.key in d.tadSummary.byBill));
   const t = tadTotals(lines);
   const savings = lines.filter((l) => l.amount < 0).sort((a, b) => a.amount - b.amount);
   const adds = lines.filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount);
@@ -41,11 +42,11 @@ export default function Quantities({ d, f }: { d: DashboardData; f: Filters }) {
         <Kpi label="Additional quantities" value={<Money v={t.additions} signed />} tone="critical" sub={`${adds.length} lines`} />
         <Kpi label="Omitted quantities (savings)" value={<Money v={t.omissions} signed />} tone="good" sub={`${savings.length} lines`} />
         <Kpi label="Net financial impact" value={<Money v={t.net} signed />} tone={t.net < 0 ? 'good' : 'critical'} sub={boqBase ? `${((t.net / boqBase) * 100).toFixed(1)}% of affected BOQ value` : undefined} />
-        <Kpi label="Bills without a TAD sheet" value={d.costBreakdown.bills.filter((b) => !(b.key in d.tadSummary.byBill)).length} sub="No measured quantities – for review" tone="warning" />
+        <Kpi label="Bills without a TAD sheet" value={noTad.length} sub={noTad.length ? 'No measured quantities – for review' : 'All bills remeasured'} tone={noTad.length ? 'warning' : 'good'} />
       </div>
       <div className="callout">
-        Measured quantity = BOQ quantity + tender adjustment quantity (adjustment sheets in the bill workbook). Bills without an adjustment sheet
-        (Div 1, 2, 4, 5, 10, 11, 13, 14 and Mechanical – Guard Room) have no measured quantities in the sources.
+        Measured quantity = BOQ quantity + tender adjustment quantity (adjustment sheets in the bill workbook).
+        {noTad.length > 0 && <> Bills without an adjustment sheet ({noTad.map((b) => b.label).join(', ')}) have no measured quantities in the sources.</>}
       </div>
       <Card title="Additions and omissions by bill" subtitle="SAR at selling rates" className="" >
         <ResponsiveContainer width="100%" height={Math.max(240, chart.length * 26 + 40)}>

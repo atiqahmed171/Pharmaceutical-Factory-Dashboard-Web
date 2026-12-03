@@ -15,6 +15,7 @@ export default function DataQuality({ d }: { d: DashboardData }) {
         <DataTable
           rows={d.dataFlags}
           pageSize={40}
+          empty="No open data gaps."
           columns={[
             { key: 'sev', label: 'Priority', value: (r) => r.severity, render: (r) => <Badge text={r.severity === 'high' ? 'High' : 'Medium'} /> },
             { key: 'area', label: 'Area', value: (r) => r.area },

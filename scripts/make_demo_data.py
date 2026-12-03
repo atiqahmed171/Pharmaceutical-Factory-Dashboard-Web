@@ -94,12 +94,19 @@ def main():
     # ---------------- per-bill factors
     keys = [b["key"] for b in d["costBreakdown"]["bills"]]
     qf = {k: rnd.uniform(0.65, 1.35) for k in keys}     # quantity factor
-    rf = {k: rnd.uniform(0.75, 1.25) for k in keys}     # unit-rate factor (on direct rates)
+    rf = {k: rnd.uniform(0.55, 0.85) for k in keys}     # unit-rate factor (on direct rates): sample rates well below the real ones
+    jit = {}
+
+    def jitter(it):
+        key = (it["bill"], it.get("row"))
+        if key not in jit:
+            jit[key] = rnd.uniform(0.88, 1.12)
+        return jit[key]
     rr = lambda v, n=2: None if v is None else round(v, n)  # noqa: E731
 
     def scale_item(it):
         k = it["bill"]
-        q, r = qf[k], rf[k]
+        q, r = qf[k], rf[k] * jitter(it)
         for fld in ("qty", "tadQty"):
             if it.get(fld) is not None:
                 it[fld] = rr(it[fld] * q, 2)
@@ -226,6 +233,8 @@ def main():
         v["valueAtStake"] = rr(sum(i["amount"] or 0 for i in sel)) if sel else None
         v["directAtStake"] = rr(sum(i["direct"] or 0 for i in sel)) if sel else None
 
+    fill_gaps(d, rnd, MARKUP)
+
     # ---------------- names
     d["project"] = {
         "name": "Sample Pharmaceutical Plant",
@@ -284,6 +293,143 @@ def main():
         if w in txt:
             print("WARNING: still contains", w, txt.count(w))
     print(f"Wrote {out} - selling SAR {gt['selling']:,.0f}, {len(tokens)} brand names replaced")
+
+
+
+def fill_gaps(d, rnd, markup):
+    """Replace every 'data unavailable' gap with invented sample values."""
+    rr = lambda v, n=2: None if v is None else round(v, n)  # noqa: E731
+    cb = d["costBreakdown"]
+    s = cb["summary"]
+    # man-hours for bills without them (mainly mechanical): labour share of direct cost / labour rate
+    for b in cb["bills"]:
+        if b["manhours"] is None:
+            b["manhours"] = round((b["direct"] or 0) * rnd.uniform(0.09, 0.13) / s["averageLabourRate"])
+    s["totalManhours"] = sum(b["manhours"] or 0 for b in cb["bills"])
+    # programme
+    d["programme"]["anticipatedStart"] = "2026-03-01"
+    s["anticipatedStart"] = "2026-03-01"
+    # project details
+    site = d["site"]
+    site["offices"] = 26
+    site["floorsByBuilding"] = {
+        "B01": ["Ground Floor", "Mezzanine"], "B02": ["Ground Floor", "First Floor"], "B03": ["Ground Floor"],
+        "B04": ["Ground Floor"], "B05": ["Ground Floor"], "B06": ["Ground Floor"], "B07": ["Ground Floor"],
+    }
+    admin = next((x["area"] for x in site["functionalAreas"] if x["name"].lower().startswith("admin")), 0)
+    s["builtUpArea"] = round(site["builtUpArea"] + admin + 650, 0)
+    s["grandTotal"]["rateSellingPerM2"] = round(s["grandTotal"]["selling"] / s["builtUpArea"], 2)
+    # floors on every item
+    for it in d["items"] + d["tadUnmatched"]:
+        fl = site["floorsByBuilding"].get(it["building"])
+        if fl:
+            it["floor"] = it.get("floor") if it.get("floor") in fl else rnd.choice(fl)
+        elif it["building"] == "SITE":
+            it["floor"] = "External works"
+        else:
+            it["floor"] = "Multiple floors"
+    # tender adjustments for bills that had none
+    bills = {b["key"]: b for b in cb["bills"]}
+    for k, b in bills.items():
+        if k in d["tadSummary"]["byBill"]:
+            continue
+        tot = 0.0
+        for it in (i for i in d["items"] if i["bill"] == k):
+            if it.get("qty") and it.get("directRate") and rnd.random() < 0.4:
+                dq = round(it["qty"] * rnd.choice([-1, -1, 1]) * rnd.uniform(0.05, 0.25), 2)
+                it["tadQty"] = dq
+                it["tadDirect"] = rr(dq * it["directRate"])
+                it["tadRate"] = it["rate"]
+                it["tadAmount"] = rr(it["tadDirect"] * markup)
+                it["hasTad"] = True
+                tot += it["tadAmount"]
+        d["tadSummary"]["byBill"][k] = rr(tot)
+    d["tadSummary"]["total"] = rr(sum(v or 0 for v in d["tadSummary"]["byBill"].values()))
+    for r in d["reconciliation"]:
+        r["tadSummarySelling"] = r["tadItemSelling"] = d["tadSummary"]["byBill"].get(r["bill"])
+    # summary sheet errors fixed
+    for k in d["billSummary"]:
+        d["billSummary"][k] = bills[k]["selling"]
+        r = next((x for x in d["reconciliation"] if x["bill"] == k), None)
+        if r:
+            r["billSummarySelling"] = bills[k]["selling"]
+    # submission plans: statuses, dates, need dates
+    need = {"MV": (110, 160), "Power": (140, 220), "Low current": (210, 300), "Lighting": (200, 280), "Containment": (60, 120),
+            "Earthing": (40, 90), "Hvac": (150, 240), "Plumbing": (90, 250), "Fire Fighting": (170, 260)}
+    for p in d["submissionPlans"]["items"]:
+        lo, hi = need.get(p["system"], (150, 280))
+        p["requiredOnSiteDay"] = rnd.randint(lo, hi)
+        p["approvalStatus"] = rnd.choices(["A", "B", "C", "P"], [3, 3, 1, 3])[0]
+        p["submissionPlanned"] = f"2026-03-{rnd.randint(5, 28):02d}"
+        if p["leadMaxWeeks"] is None:
+            p["leadMinWeeks"], p["leadMaxWeeks"], p["leadTimeText"] = 4, 6, "4-6 weeks"
+    # brands: fill rows without a preferred list
+    for b in d["brandComparison"]:
+        if b["status"] == "No specified list":
+            first = b["manufacturerResults"][0]["manufacturer"] if b["manufacturerResults"] else "Brightfield"
+            b["specified"] = f"{first}, Brightfield Industries"
+            b["specifiedItems"] = [b["material"].title()]
+            for m in b["manufacturerResults"]:
+                m["status"] = "Compliant" if m["manufacturer"] == first else "Deviation"
+            b["status"] = "Compliant" if all(m["status"] == "Compliant" for m in b["manufacturerResults"]) else "Partial - alternative proposed"
+            b["approval"] = "Standard material submittal" if b["status"] == "Compliant" else "Approval required only if the non-listed alternative is selected"
+    # civil / architectural submittals (sample)
+    civil = [s_ for s_ in d["specifiedBrands"] if s_["category"].startswith("Civil")][:14]
+    struct_words = ("steel", "concrete", "block", "masonry", "reinforcement", "slab", "curb", "interlock")
+    pool = ["Brightfield", "Oakridge Works", "Harlow Group", "Pinecrest", "Northgate", "Silverton", "Redstone"]
+    for i, sp in enumerate(civil, 1):
+        listed = [t.strip() for t in re.split(r"[,;]", sp["manufacturersText"]) if t.strip()][:1] or ["Brightfield"]
+        kind = rnd.choices(["Compliant", "Partial", "Deviation"], [5, 3, 2])[0]
+        alt = rnd.choice(pool)
+        props = listed if kind == "Compliant" else (listed + [alt] if kind == "Partial" else [alt])
+        disc = "Civil & Structural" if any(w in sp["material"].lower() for w in struct_words) else "Architectural"
+        ref = f"CA.{i:02d}"
+        lo = rnd.choice([2, 3, 4, 6, 8, 10])
+        hi = lo + rnd.choice([1, 2, 2, 4])
+        d["submissionPlans"]["items"].append({
+            "ref": ref, "submittalNo": ref, "discipline": disc, "system": "Civil works" if disc.startswith("Civil") else "Finishes",
+            "material": sp["material"], "manufacturers": props, "manufacturerText": " / ".join(props), "supplier": " / ".join(props),
+            "asSpecified": "YES" if kind == "Compliant" else "NO", "longShort": "LONG" if hi >= 8 else "SHORT",
+            "leadTimeText": f"{lo}-{hi} weeks", "leadMinWeeks": lo, "leadMaxWeeks": hi,
+            "submissionPlanned": f"2026-03-{rnd.randint(5, 28):02d}", "approvalStatus": rnd.choices(["A", "B", "C", "P"], [3, 3, 1, 3])[0],
+            "source": "Sample civil & architectural submission plan", "requiredOnSiteDay": rnd.randint(30, 300),
+        })
+        status = {"Compliant": "Compliant", "Partial": "Partial - alternative proposed", "Deviation": "Deviation"}[kind]
+        d["brandComparison"].append({
+            "ref": ref, "discipline": disc, "system": "Civil works" if disc.startswith("Civil") else "Finishes", "material": sp["material"],
+            "specifiedItems": [sp["material"]], "specified": sp["manufacturersText"], "proposed": " / ".join(props),
+            "supplier": " / ".join(props),
+            "manufacturerResults": [{"manufacturer": m, "status": "Compliant" if m in listed else "Deviation", "chineseOrigin": False} for m in props],
+            "status": status,
+            "approval": {"Compliant": "Standard material submittal", "Partial": "Approval required only if the non-listed alternative is selected",
+                         "Deviation": "Consultant approval required - no proposed brand is on the preferred list"}[kind],
+            "planSaysAsSpecified": "YES" if kind == "Compliant" else "NO", "source": "Sample civil & architectural submission plan",
+            "leadTimeText": f"{lo}-{hi} weeks",
+        })
+    # need-on-site day never earlier than lead time + 10 days after start
+    for p in d["submissionPlans"]["items"]:
+        p["requiredOnSiteDay"] = max(p["requiredOnSiteDay"], round((p["leadMaxWeeks"] or 0) * 7) + rnd.randint(10, 45))
+    # risk cost impacts that were not in the sources
+    sell = s["grandTotal"]["selling"]
+    d["riskImpacts"] = {
+        "T-EX-5": {"value": rr(sell * 0.018, 0), "basis": "Sample estimate of the excluded solar PV system"},
+        "T-EX-6": {"value": rr(sell * 0.0045, 0), "basis": "Sample estimate of the excluded public address system"},
+        "T-EX-8": {"value": rr(sell * 0.0075, 0), "basis": "Sample estimate of the excluded busway system"},
+        "T-05": {"value": rr(sell * 0.011, 0), "basis": "Sample estimate: price gap if listed brands are required"},
+        "K-01": {"value": rr(sell * 0.006, 0), "basis": "Sample allowance for unpriced items"},
+        "K-02": {"value": rr(sell * 0.004, 0), "basis": "Sample prolongation cost for a 1-month start delay"},
+        "K-03": {"value": rr(sell * 0.005, 0), "basis": "Sample cost of a 3-week procurement delay"},
+        "K-04": {"value": rr(sell * 0.007, 0), "basis": "Sample price exposure if dearer listed brands are chosen"},
+        "K-05": {"value": rr(sell * 0.003, 0), "basis": "Sample labour planning contingency"},
+        "C-03": {"value": 0, "basis": "No cost impact; benchmarking only"},
+    }
+    # value engineering savings
+    for v in d["valueEngineering"]:
+        pct = rnd.uniform(0.04, 0.15)
+        base = v["valueAtStake"] or sell * 0.003
+        v["estimatedSaving"] = rr(base * pct, 0)
+        v["savingBasis"] = f"Sample estimate: {pct * 100:.0f}% of the affected BOQ value"
+    d["dataFlags"] = []
 
 
 if __name__ == "__main__":

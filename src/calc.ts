@@ -196,12 +196,36 @@ export function programme(d: DashboardData) {
   const months = m ? parseFloat(m[1]) : null;
   const estDays = months != null ? Math.round(months * DAYS_PER_MONTH) : null;
   const spec = d.programme.specifiedDays;
+  const start = parseDate(d.programme.anticipatedStart);
   return {
     specDays: spec,
     months,
     estDays,
     variance: estDays != null ? estDays - spec : null,
+    start,
+    specFinish: start ? addDays(start, spec) : null,
+    estFinish: start && estDays != null ? addDays(start, estDays) : null,
   };
+}
+
+export function parseDate(s: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+export function addDays(dt: Date, n: number) {
+  const r = new Date(dt);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+export const fmtDate = (dt: Date | null) => (dt ? dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '–');
+export const isApproved = (s: string | null) => s === 'A' || s === 'B';
+export const hasFlag = (d: DashboardData, item: string) => d.dataFlags.some((f) => f.item === item);
+
+/** Latest order date: required-on-site day minus maximum lead time, counted from the start date. */
+export function orderBy(d: DashboardData, p: PlanItem) {
+  const start = parseDate(d.programme.anticipatedStart);
+  if (!start || p.requiredOnSiteDay == null || p.leadMaxWeeks == null) return null;
+  return addDays(start, p.requiredOnSiteDay - Math.round(p.leadMaxWeeks * 7));
 }
 
 // ---------------------------------------------------------------- long lead
@@ -237,6 +261,10 @@ export interface Risk {
 }
 
 export function riskRegister(d: DashboardData): Risk[] {
+  return applyRiskImpacts(d, baseRisks(d));
+}
+
+function baseRisks(d: DashboardData): Risk[] {
   const risks: Risk[] = [];
   const gt = d.costBreakdown.summary.grandTotal;
   const allTad = tadTotals(tadLines(d, { building: 'ALL', floor: 'ALL', discipline: 'ALL' }));
@@ -376,7 +404,7 @@ export function riskRegister(d: DashboardData): Risk[] {
   const critical = plans.filter((p) => (p.leadMaxWeeks ?? 0) >= 12);
   risks.push({
     id: 'K-03', category: 'Contractual', severity: 'High', discipline: 'All', item: 'No material submittals approved yet',
-    reason: `0 of ${plans.length} material submittals are approved (all pending, planned dates TBC). ${critical.length} items have lead times of 12 weeks or more.`,
+    reason: `${plans.filter((p) => isApproved(p.approvalStatus)).length} of ${plans.length} material submittals are approved. ${critical.length} items have lead times of 12 weeks or more.`,
     costImpact: null, impactBasis: 'Programme risk - delay cost not in the sources',
     action: 'Submit long-lead items in the first month; track approvals weekly.',
     source: 'Electrical and mechanical submission plans',
@@ -396,6 +424,13 @@ export function riskRegister(d: DashboardData): Risk[] {
     source: 'x.Bill - CostBreakdown row 5',
   });
   return risks;
+}
+
+export function applyRiskImpacts(d: DashboardData, risks: Risk[]): Risk[] {
+  return risks.map((r) => {
+    const o = d.riskImpacts?.[r.id];
+    return o ? { ...r, costImpact: o.value, impactBasis: o.basis } : r;
+  });
 }
 
 export function fmt(v: number | null | undefined, digits = 0) {

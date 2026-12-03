@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts';
-import { byDiscipline, costRows, COST_COLORS, DISCIPLINE_COLORS, fmt, isFiltered, programme, sumBy, tadLines, tadTotals } from '../calc';
+import { byDiscipline, costRows, fmtDate, hasFlag, COST_COLORS, DISCIPLINE_COLORS, fmt, isFiltered, programme, sumBy, tadLines, tadTotals } from '../calc';
 import type { DashboardData, Filters } from '../types';
 import { Card, ChartTooltip, DataTable, Kpi, Money, sarAxis, Unavailable } from '../ui';
 
@@ -63,7 +63,7 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
           sub={prog.variance != null ? `${prog.variance > 0 ? 'Over by' : 'Within by'} ${Math.abs(prog.variance)} days` : 'Data unavailable'}
         />
         <Kpi label="Net tender adjustment" value={<Money v={tad.net} signed />} tone={tad.net < 0 ? 'warning' : 'critical'} sub={`${tad.count} adjusted lines`} />
-        <Kpi label="Built-up area (cost basis)" value={`${fmt(s.builtUpArea)} m²`} tone="warning" sub={`Site plan footprint: ${fmt(d.site.builtUpArea, 2)} m²`} />
+        <Kpi label="Built-up area (cost basis)" value={`${fmt(s.builtUpArea)} m²`} tone={hasFlag(d, 'Built-up area') ? 'warning' : 'neutral'} sub={`Site plan footprint: ${fmt(d.site.builtUpArea, 2)} m²`} />
       </div>
 
       <div className="grid g2">
@@ -151,7 +151,12 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
           {prog.variance != null && (
             <div className={`callout ${prog.variance > 0 ? 'critical' : 'good'}`}>
               Variance: <b>{prog.variance > 0 ? '+' : ''}{prog.variance} days</b> ({prog.variance > 0 ? 'delay against' : 'inside'} the specified duration).
-              Estimated days = {prog.months} months × 365/12. Start date: <b>{d.programme.anticipatedStart}</b>, so completion dates cannot be calculated.
+              Estimated days = {prog.months} months × 365/12.{' '}
+              {prog.start ? (
+                <>Start <b>{fmtDate(prog.start)}</b>; specified completion <b>{fmtDate(prog.specFinish)}</b>; estimated completion <b>{fmtDate(prog.estFinish)}</b>.</>
+              ) : (
+                <>Start date: <b>{d.programme.anticipatedStart}</b>, so completion dates cannot be calculated.</>
+              )}
             </div>
           )}
           <p className="muted">Sources: {d.programme.specifiedSource}; {d.programme.estimatedSource}.</p>
@@ -194,11 +199,13 @@ export default function Overview({ d, f }: { d: DashboardData; f: Filters }) {
               <tr><td>Main contractor</td><td>{d.project.mainContractor}</td></tr>
               <tr><td>Contract type</td><td>{d.project.contractType}</td></tr>
               <tr><td>Buildings</td><td>{d.site.buildingsOnPlan.length} ({d.site.buildingsOnPlan.map((b) => b.code).join(', ')}) + site works</td></tr>
-              <tr><td>Floors</td><td>{fmt(s.numberOfFloors)} (CostBreakdown, project level). Admin area: 2 floors (site plan). <Unavailable note="Floors for other buildings are not stated" /></td></tr>
-              <tr><td>Offices</td><td><Unavailable note="Office count not given in BOQ, cost breakdown or site plan" /></td></tr>
+              <tr><td>Floors</td><td>{d.site.floorsByBuilding
+                ? Object.entries(d.site.floorsByBuilding).map(([b, fl]) => `${b}: ${fl.length}`).join(' · ')
+                : <>{fmt(s.numberOfFloors)} (CostBreakdown, project level). Admin area: 2 floors (site plan). <Unavailable note="Floors for other buildings are not stated" /></>}</td></tr>
+              <tr><td>Offices</td><td>{d.site.offices != null ? fmt(d.site.offices) : <Unavailable note="Office count not given in BOQ, cost breakdown or site plan" />}</td></tr>
               <tr><td>Total lot area</td><td>{fmt(d.site.totalLotArea, 2)} m²</td></tr>
               <tr><td>Built-up area (site plan)</td><td>{fmt(d.site.builtUpArea, 2)} m² (63.63% of lot)</td></tr>
-              <tr><td>Built-up area (cost basis)</td><td>{fmt(s.builtUpArea)} m² – basis differs from site plan, for review</td></tr>
+              <tr><td>Built-up area (cost basis)</td><td>{fmt(s.builtUpArea)} m²{hasFlag(d, 'Built-up area') ? ' – basis differs from site plan, for review' : ' (gross floor area, all floors)'}</td></tr>
               <tr><td>Selling rate</td><td>SAR {fmt(d.costBreakdown.summary.grandTotal.rateSellingPerM2)} per m² (cost basis area)</td></tr>
             </tbody>
           </table>

@@ -8,13 +8,14 @@ const COLORS: Record<string, string> = { Compliant: '#0aac23', 'Partial - altern
 export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
   const rows = d.brandComparison.filter((b) => f.discipline === 'ALL' || b.discipline === f.discipline);
   const count = (s: string) => rows.filter((r) => r.status === s).length;
-  const chart = ['Electrical', 'Mechanical'].map((disc) => {
+  const chart = [...new Set(rows.map((r) => r.discipline))].map((disc) => {
     const o: Record<string, string | number> = { discipline: disc };
     for (const s of ORDER) o[s] = rows.filter((r) => r.discipline === disc && r.status === s).length;
     return o;
   });
   const chinese = rows.filter((r) => r.manufacturerResults.some((m) => m.chineseOrigin));
-  const civilNote = f.discipline === 'ALL' || ['Civil & Structural', 'Architectural', 'Equipment & Conveying'].includes(f.discipline);
+  const hasCivil = d.brandComparison.some((b) => !['Electrical', 'Mechanical'].includes(b.discipline));
+  const civilNote = !hasCivil && (f.discipline === 'ALL' || ['Civil & Structural', 'Architectural', 'Equipment & Conveying'].includes(f.discipline));
 
   return (
     <>
@@ -34,11 +35,11 @@ export default function Brands({ d, f }: { d: DashboardData; f: Filters }) {
       )}
       <div className="grid g2" style={{ marginTop: 12 }}>
         <Card title="Compliance by discipline" subtitle="Number of submittal items">
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={Math.max(200, chart.length * 60 + 40)}>
             <BarChart data={chart} layout="vertical" margin={{ left: 10, right: 20 }}>
               <CartesianGrid horizontal={false} stroke="#e7e7e7" />
               <XAxis type="number" allowDecimals={false} fontSize={12} stroke="#666" />
-              <YAxis type="category" dataKey="discipline" width={90} fontSize={12} stroke="#666" />
+              <YAxis type="category" dataKey="discipline" width={140} fontSize={12} stroke="#666" />
               <Tooltip content={<ChartTooltip unit="items" />} />
               {ORDER.map((s) => <Bar key={s} dataKey={s} stackId="a" fill={COLORS[s]} stroke="#fff" strokeWidth={2} />)}
             </BarChart>

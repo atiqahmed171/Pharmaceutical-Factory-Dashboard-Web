@@ -71,6 +71,7 @@ export interface PlanItem {
   submissionPlanned: string | null;
   approvalStatus: string | null;
   source: string;
+  requiredOnSiteDay?: number | null;
 }
 
 export interface BrandRow {
@@ -103,6 +104,7 @@ export interface VERow {
   valueAtStake: number | null;
   directAtStake: number | null;
   estimatedSaving: number | null;
+  savingBasis?: string;
 }
 
 export interface DataFlag {
@@ -168,6 +170,7 @@ export interface DashboardData {
     setbacks: Record<string, { length: number; setback: number }>;
     buildingsOnPlan: { no: number; code: string; name: string }[];
     offices: number | null;
+    floorsByBuilding?: Record<string, string[]>;
   };
   priceTags: { no: number; text: string }[];
   generalNotes: { no: number; text: string }[];
@@ -181,6 +184,7 @@ export interface DashboardData {
   brandComparison: BrandRow[];
   valueEngineering: VERow[];
   dataFlags: DataFlag[];
+  riskImpacts?: Record<string, { value: number; basis: string }>;
   sources: { file: string; used: string }[];
 }
 

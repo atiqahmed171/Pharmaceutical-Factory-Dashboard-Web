@@ -15,7 +15,7 @@ export default function Risks({ d, f }: { d: DashboardData; f: Filters }) {
         <Kpi label="High" value={n('High')} tone="warning" />
         <Kpi label="Medium" value={n('Medium')} />
         <Kpi label="Net tender adjustment" value={<Money v={net} signed />} sub="Largest quantified commercial risk" tone="critical" />
-        <Kpi label="Unquantified items" value={rows.filter((r) => r.costImpact == null).length} tone="warning" sub="Cost impact not in sources – for review" />
+        <Kpi label="Unquantified items" value={rows.filter((r) => r.costImpact == null).length} tone={rows.some((r) => r.costImpact == null) ? 'warning' : 'good'} sub={rows.some((r) => r.costImpact == null) ? 'Cost impact not in sources – for review' : 'All risks have a cost figure'} />
       </div>
       {(['Commercial', 'Technical', 'Contractual'] as const).map((cat) => (
         <Card key={cat} title={`${cat} risks`}>
