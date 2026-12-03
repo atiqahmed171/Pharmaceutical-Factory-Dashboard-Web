@@ -10,6 +10,7 @@ import LongLead from './tabs/LongLead';
 import Quantities from './tabs/Quantities';
 import ValueEng from './tabs/ValueEng';
 import DataQuality from './tabs/DataQuality';
+import Downloads from './tabs/Downloads';
 
 const TABS = [
   { id: 'overview', label: 'Main Dashboard' },
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'qty', label: '5 · Quantity & Cost Analysis' },
   { id: 've', label: '6 · Value Engineering' },
   { id: 'dq', label: 'Data Review' },
+  { id: 'dl', label: 'Downloads' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -77,7 +79,7 @@ export default function App() {
           </div>
         </div>
         <nav className="tabs">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'dl' || d.downloads?.length).map((t) => (
             <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>
           ))}
         </nav>
@@ -118,6 +120,7 @@ export default function App() {
         {tab === 'qty' && <Quantities d={d} f={f} />}
         {tab === 've' && <ValueEng d={d} f={f} />}
         {tab === 'dq' && <DataQuality d={d} />}
+        {tab === 'dl' && <Downloads d={d} />}
       </main>
       <div className="footer">Data extracted {d.generatedAt.slice(0, 16).replace('T', ' ')} UTC from the tender workbooks, submission plans, preferred manufacturers list and site plan. Items marked “Data unavailable – for review” are not in the sources.</div>
     </>

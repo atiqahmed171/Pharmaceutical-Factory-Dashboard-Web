@@ -284,6 +284,11 @@ def main():
     d["project"] = proj
     d["sources"] = [{"file": "Sample data", "used": "All figures, names and brands on this page are fictional, generated for demonstration."}]
     d["generatedAt"] = d["generatedAt"]
+    d["downloads"] = [
+        {"kind": "video", "title": "Dashboard walkthrough", "file": "media/dashboard-walkthrough.mp4", "note": "2 min 15 s guided tour of every tab, with captions"},
+        {"kind": "pdf", "title": "Dashboard (visual)", "file": "media/sample-dashboard-visual.pdf", "note": "8 pages, one per tab, as shown on screen"},
+        {"kind": "pdf", "title": "Full report", "file": "media/sample-dashboard-full-report.pdf", "note": "33 pages, landscape A4, every table in full"},
+    ]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")))

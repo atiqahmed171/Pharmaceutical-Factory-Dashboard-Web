@@ -125,3 +125,4 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
 .share-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 0 0 16px; }
 .share-bar > div { height: 100%; border-right: 2px solid #fff; }
 .share-bar > div:last-child { border-right: 0; }
+a.btn { display: inline-block; text-decoration: none; }
