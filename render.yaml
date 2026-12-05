@@ -1,0 +1,24 @@
+# Render Blueprint: New > Blueprint > pick this repository. Set ANTHROPIC_API_KEY and ADMIN_PASSWORD when prompted.
+services:
+  - type: web
+    name: project-cost-platform
+    runtime: docker
+    plan: starter            # a paid plan is needed for the persistent disk
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SEED_DOCUMENTS
+        value: "true"

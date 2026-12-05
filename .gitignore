@@ -4,3 +4,8 @@ dist
 __pycache__
 dist-demo
 dist-single
+app/data
+app/web/node_modules
+app/web/dist
+.pytest_cache
+app/web/tsconfig.tsbuildinfo

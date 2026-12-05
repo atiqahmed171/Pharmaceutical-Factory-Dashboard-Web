@@ -1,0 +1,17 @@
+# Local or single-server deployment:  ADMIN_EMAIL=you@company.com ADMIN_PASSWORD='...' docker compose up -d
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SECRET_KEY: ${SECRET_KEY:-}
+      SEED_DOCUMENTS: ${SEED_DOCUMENTS:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - cost-data:/data
+    restart: unless-stopped
+volumes:
+  cost-data:
