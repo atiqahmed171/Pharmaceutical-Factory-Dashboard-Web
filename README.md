@@ -4,6 +4,12 @@ Executive dashboard and tender-evaluation platform for the **AQUAT Makkah Factor
 (MODON Industrial City, Makkah). Built with React + TypeScript + Vite; charts with Recharts;
 Excel export with ExcelJS and PDF export with jsPDF.
 
+## Cost Management Platform (multi-user web app)
+
+`app/` holds a full web application built on this dashboard: document upload with AI extraction,
+review and approval, revision comparison, role-based access, audit log, Excel/PDF reports and
+Docker deployment. See [app/README.md](app/README.md).
+
 ## Tabs
 
 | Tab | Content |
