@@ -70,11 +70,98 @@ def months_to_days(text: str | None) -> float | None:
     return round(n * (365 / 12), 1) if unit == "month" else n * 7 if unit == "week" else n
 
 
-def extract(path: str) -> dict[str, Any]:
-    import openpyxl
+class _Cell:
+    __slots__ = ("value",)
 
+    def __init__(self, value: Any):
+        self.value = value
+
+
+class _LiteSheet:
+    """The parts of the openpyxl worksheet API the extractor uses, backed by plain value rows."""
+
+    def __init__(self, title: str, rows: list[tuple]):
+        self.title = title
+        self._rows = rows
+        self._width = max((len(r) for r in rows), default=0)
+
+    def __getitem__(self, ref: str) -> _Cell:
+        from openpyxl.utils.cell import coordinate_from_string, column_index_from_string
+        col, row = coordinate_from_string(ref)
+        c = column_index_from_string(col) - 1
+        r = self._rows[row - 1] if 0 < row <= len(self._rows) else ()
+        return _Cell(r[c] if c < len(r) else None)
+
+    def iter_rows(self, min_row: int = 1, max_row: int | None = None, values_only: bool = True):
+        w = self._width        # openpyxl yields every row at the sheet's full width
+        for r in self._rows[min_row - 1:max_row]:
+            yield r + (None,) * (w - len(r)) if len(r) < w else r
+
+
+def _slim_xlsx(path: str):
+    """In-memory copy of the workbook without defined names, external links and the calc chain. The tender
+    workbook carries ~9 MB of defined names that openpyxl would otherwise parse into ~200 MB of objects;
+    none of them affect cell values."""
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as out:
+        for info in src.infolist():
+            if info.filename.startswith("xl/externalLinks/") or info.filename == "xl/calcChain.xml":
+                continue
+            data = src.read(info)
+            if info.filename == "xl/workbook.xml":
+                data = re.sub(rb"<definedNames>.*?</definedNames>", b"", data, flags=re.S)
+                data = re.sub(rb"<externalReferences>.*?</externalReferences>", b"", data, flags=re.S)
+            out.writestr(info, data)
+    buf.seek(0)
+    return buf
+
+
+class _LiteWorkbook:
+    """Read-only workbook held as values only. The tender workbook is ~18 MB; loading it with full cell
+    objects takes ~1.4 GB of memory, this takes a fraction of that (fits small hosting plans)."""
+
+    def __init__(self, path: str):
+        import openpyxl
+        self._wb = openpyxl.load_workbook(_slim_xlsx(path), data_only=True, read_only=True, keep_links=False)
+        self._sheets: dict[str, _LiteSheet] = {}
+        self.sheetnames = list(self._wb.sheetnames)
+
+    def __getitem__(self, name: str) -> _LiteSheet:
+        if name not in self._sheets:          # sheets are read on first use; unused sheets are never loaded
+            rows = []
+            for r in self._wb[name].iter_rows(values_only=True):
+                end = len(r)
+                while end and r[end - 1] is None:
+                    end -= 1
+                rows.append(tuple(r[:end]))
+            while rows and not rows[-1]:
+                rows.pop()
+            self._sheets[name] = _LiteSheet(name, rows)
+        return self._sheets[name]
+
+    @property
+    def worksheets(self) -> list[_LiteSheet]:
+        return [self[n] for n in self.sheetnames]
+
+    def __contains__(self, name: str) -> bool:
+        return name in self.sheetnames
+
+    def close(self) -> None:
+        self._wb.close()
+
+
+def extract(path: str) -> dict[str, Any]:
     ex = _extractor()
-    wb = openpyxl.load_workbook(path, data_only=True)
+    wb = _LiteWorkbook(str(path))
+    try:
+        return _extract(ex, wb)
+    finally:
+        wb.close()
+
+
+def _extract(ex, wb) -> dict[str, Any]:
     cb = ex.read_cost_breakdown(wb)
     items_raw, tad_unmatched = ex.parse_bills(wb)
     try:

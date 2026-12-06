@@ -1,6 +1,7 @@
 """FastAPI application: REST API + the built web UI."""
 from __future__ import annotations
 
+import os
 import datetime as dt
 import hashlib
 import io
@@ -22,7 +23,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from . import calc, insights as insights_mod, reports
+from . import calc, insights as insights_mod, reports, storage
 from .auth import (COOKIE, PERMISSIONS, can, current_user, hash_password, make_token, record_fail, require, throttle,
                    verify_password)
 from .config import BACKUP_DIR, COOKIE_SECURE, DATABASE_URL, MAX_UPLOAD_MB, TOKEN_HOURS, UPLOAD_DIR, WEB_DIST, ai_available
@@ -35,7 +36,8 @@ from .validate import find_duplicates, validate_cost_line, validate_item
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 
-executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="extract")
+# documents processed at once; 1 on small (512 MB) hosting plans
+executor = ThreadPoolExecutor(max_workers=max(1, int(os.environ.get("EXTRACT_WORKERS", "2"))), thread_name_prefix="extract")
 
 
 def submit(doc_id: int) -> None:
@@ -315,8 +317,7 @@ async def upload_logo(pid: int, request: Request, file: UploadFile = File(...), 
     if ext not in (".png", ".jpg", ".jpeg"):
         raise HTTPException(400, "Logo must be PNG or JPG")
     dest = UPLOAD_DIR / str(pid) / f"logo{ext}"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(await file.read())
+    storage.save(dest, await file.read())
     p.logo_path = str(dest)
     audit(db, user, "project.logo", project_id=pid, ip=ip(request))
     db.commit()
@@ -326,9 +327,10 @@ async def upload_logo(pid: int, request: Request, file: UploadFile = File(...), 
 @app.get("/api/projects/{pid}/logo")
 def get_logo(pid: int, db: Session = Depends(get_db)):
     p = get_project(db, pid)
-    if not p.logo_path or not Path(p.logo_path).exists():
+    logo = storage.ensure(p.logo_path)
+    if not logo:
         raise HTTPException(404, "No logo")
-    return FileResponse(p.logo_path, headers={"Cache-Control": "max-age=3600"})
+    return FileResponse(logo, headers={"Cache-Control": "max-age=3600"})
 
 
 # ------------------------------------------------------------------ dashboard
@@ -443,9 +445,8 @@ def store_upload(db: Session, project: Project, filename: str, data: bytes, user
         raise HTTPException(413, f"{filename}: larger than {MAX_UPLOAD_MB} MB")
     sha = hashlib.sha256(data).hexdigest()
     dest = UPLOAD_DIR / str(project.id) / f"{sha[:16]}_{_safe_name(filename)}"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if not dest.exists():
-        dest.write_bytes(data)
+    if not storage.ensure(dest):
+        storage.save(dest, data)
     if revision_of:
         prev = db.get(Document, revision_of)
         if not prev or prev.project_id != project.id:
@@ -504,7 +505,10 @@ def document_file(doc_id: int, request: Request, user: User = Depends(current_us
     d = get_doc(db, doc_id)
     audit(db, user, "document.downloaded", project_id=d.project_id, entity="document", entity_id=d.id, ip=ip(request))
     db.commit()
-    return FileResponse(d.stored_path, filename=d.filename)
+    path = storage.ensure(d.stored_path)
+    if not path:
+        raise HTTPException(404, "The stored file is missing")
+    return FileResponse(path, filename=d.filename)
 
 
 def item_out(i: Item) -> dict:
@@ -924,8 +928,11 @@ def backup(request: Request, include_files: bool = True, user: User = Depends(re
             z.write(snap, "app.db")
             snap.unlink(missing_ok=True)
         else:
-            z.writestr("README.txt", "Database is external (PostgreSQL): back it up with pg_dump. Files are included.")
+            z.writestr("README.txt", "Database is external (PostgreSQL): back it up with pg_dump or your provider's "
+                                     "backups. Uploaded files are included here.")
         if include_files:
+            for d in db.scalars(select(Document)).all():      # restore any file only kept in the database
+                storage.ensure(d.stored_path)
             for f in UPLOAD_DIR.rglob("*"):
                 if f.is_file():
                     z.write(f, f"uploads/{f.relative_to(UPLOAD_DIR)}")

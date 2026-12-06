@@ -13,11 +13,11 @@ from __future__ import annotations
 import argparse
 import os
 import secrets
-import shutil
 from pathlib import Path
 
 from sqlalchemy import select
 
+from . import storage
 from .auth import hash_password
 from .config import DATA_DIR, REPO_ROOT, UPLOAD_DIR
 from .db import Document, Project, SessionLocal, User, audit, init_db, now
@@ -99,8 +99,7 @@ def main() -> None:
         logo = Path(args.src) / "LOGO.jpg"
         if logo.exists():
             dest = UPLOAD_DIR / str(project.id) / "logo.jpg"
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(logo, dest)
+            storage.save(dest, logo.read_bytes())
             project.logo_path = str(dest)
     db.commit()
 
@@ -108,6 +107,7 @@ def main() -> None:
         from .extract.pipeline import process_document
         from .main import approve, ReviewIn, store_upload  # noqa: E402 - reuse the API logic
 
+        imported = 0
         for fname, dtype, ok in SEED_FILES:
             path = Path(args.src) / fname
             if not path.exists():
@@ -118,6 +118,7 @@ def main() -> None:
                 continue
             doc = store_upload(db, project, fname, path.read_bytes(), admin, doc_type=dtype)
             db.commit()
+            imported += 1
             print(f"extracting {fname} ...", flush=True)
             process_document(doc.id)
             db.expire_all()
@@ -131,7 +132,7 @@ def main() -> None:
                 approve(doc.id, ReviewIn(comment="Baseline import of the R4 tender documents at system setup"),
                         _Req(), admin, db)
                 print("  -> approved")
-        if args.approve:
+        if args.approve and imported:      # only on the first import, not on every restart
             from . import insights
             r = insights.run(db, project, admin, use_ai=True)
             print(f"insights: {r['rules']} rule findings, {r['ai']} AI findings")

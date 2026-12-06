@@ -213,8 +213,9 @@ def pdf_report(db: Session, project: Project, f: Filters) -> bytes:
             Paragraph(f"Project Cost Report &middot; {project.client or ''} &middot; {project.location or ''}", body),
             Paragraph(f"Filters: {_filters_text(f)} &middot; Currency: {project.currency} &middot; "
                       f"Approved current revisions only", small)]
-    logo = Path(project.logo_path) if project.logo_path else None
-    if logo and logo.exists():
+    from . import storage
+    logo = storage.ensure(project.logo_path)
+    if logo:
         story.append(Table([[Image(str(logo), width=28 * mm, height=28 * mm, kind="proportional"), head]],
                            colWidths=[34 * mm, None], style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     else:

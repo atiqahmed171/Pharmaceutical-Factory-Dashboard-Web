@@ -18,6 +18,13 @@ DATABASE_URL = os.environ.get("DATABASE_URL", f"sqlite:///{DATA_DIR / 'app.db'}"
 # Render/Heroku style URLs
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+
+# Keep uploaded files in the database as well as on disk. Needed where the disk is not persistent
+# (e.g. Render's free plan). Default: on whenever the database is not the local SQLite file.
+STORE_FILES_IN_DB = os.environ.get("STORE_FILES_IN_DB", "auto").lower()
+STORE_FILES_IN_DB = (not DATABASE_URL.startswith("sqlite")) if STORE_FILES_IN_DB == "auto" else STORE_FILES_IN_DB == "true"
 
 _secret_file = DATA_DIR / ".secret_key"
 if os.environ.get("SECRET_KEY"):

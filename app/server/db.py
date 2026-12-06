@@ -5,7 +5,7 @@ import datetime as dt
 import json
 from typing import Any, Optional
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine,
+from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, create_engine,
                         event, select)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
@@ -227,6 +227,14 @@ class Insight(Base):
     discipline: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
     references: Mapped[list[Any]] = mapped_column(JSON, default=list)   # [{document_id, item_id, source_ref, text}]
     status: Mapped[str] = mapped_column(String(20), default="open")    # open | accepted | dismissed
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=now)
+
+
+class StoredFile(Base):
+    """Copy of an uploaded file, for hosts without a persistent disk. key = "<project id>/<file name>"."""
+    __tablename__ = "stored_files"
+    key: Mapped[str] = mapped_column(String(400), primary_key=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=now)
 
 

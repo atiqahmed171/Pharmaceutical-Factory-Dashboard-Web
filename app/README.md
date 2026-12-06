@@ -94,6 +94,8 @@ Tests: `cd app && python -m pytest server/tests` and `cd app/web && npx tsc --no
 | `COOKIE_SECURE` | `false` | Set `true` behind HTTPS |
 | `TOKEN_HOURS` | `12` | Session length |
 | `MAX_UPLOAD_MB` | `60` | Upload size limit per file |
+| `STORE_FILES_IN_DB` | `auto` (on with PostgreSQL) | Also keep uploaded files in the database, for hosts without a persistent disk |
+| `EXTRACT_WORKERS` | `2` | Documents processed at the same time (use `1` on 512 MB plans) |
 | `SEED_DOCUMENTS` | `false` (`true` in compose / Render) | Docker only: import and approve the AQUAT files on first start |
 
 ## Deploy
@@ -110,8 +112,20 @@ SECRET_KEY=$(openssl rand -hex 32) COOKIE_SECURE=true docker compose up -d --bui
 
 Put it behind HTTPS (Caddy, nginx, or your cloud load balancer).
 
-**Render** (`render.yaml`): New → Blueprint → pick this repository, then enter `ADMIN_EMAIL`,
-`ADMIN_PASSWORD` and `ANTHROPIC_API_KEY`. It uses a paid instance with a 5 GB disk at `/data`.
+**Render, free** (`render.yaml`)
+
+1. Create a free PostgreSQL database at [neon.com](https://neon.com) (sign up → New project → copy the
+   connection string that starts with `postgresql://`). Neon's free database does not expire.
+2. In [Render](https://dashboard.render.com) sign up with GitHub, then New → Blueprint → choose this
+   repository and the branch that holds `app/`.
+3. Paste the values Render asks for: `DATABASE_URL` (the Neon string), `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
+   and `ANTHROPIC_API_KEY` (optional; leave empty for rule-based extraction only). Click Apply.
+4. The first build and start take about 10 minutes (it imports the AQUAT tender files). The site is then at
+   `https://project-cost-platform.onrender.com` (or the name Render shows).
+
+Free-plan limits: the service sleeps after 15 minutes without visits and takes about a minute to wake;
+512 MB of memory (enough for the AQUAT files, processed one at a time); no persistent disk, so the database
+and every uploaded file are kept in PostgreSQL instead. For always-on hosting switch the plan to Starter.
 
 **Other platforms** (Railway, Fly.io, Azure App Service, AWS App Runner / ECS, Google Cloud Run): deploy
 the Dockerfile and attach a persistent volume at `/data`, or set `DATABASE_URL` to a managed PostgreSQL

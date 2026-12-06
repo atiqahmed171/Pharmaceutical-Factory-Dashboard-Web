@@ -167,3 +167,24 @@ def test_unsupported_and_admin(client):
                                         "password": "long-password-1"}, headers=H)
     assert r.status_code == 200
     assert client.get("/api/admin/backup").status_code == 200
+
+
+def test_files_survive_lost_disk(client, monkeypatch):
+    """Hosts without a persistent disk (Render free): files kept in the database come back after a restart."""
+    from pathlib import Path
+
+    from server import storage
+    from server.db import Document
+    monkeypatch.setattr(storage, "STORE_FILES_IN_DB", True)
+    login(client, "estimator")
+    data = boq_xlsx([("15.1.1.9", "Pipe 300mm", "m", 3, 10, 30, 20, 10, 30, 1)])
+    r = client.post(f"/api/projects/{PID}/documents", files=[("files", ("B09 - Store R0.xlsx", data))], headers=H)
+    assert r.status_code == 200, r.text
+    doc_id = r.json()[0]["id"]
+    db = SessionLocal()
+    path = Path(db.get(Document, doc_id).stored_path)
+    db.close()
+    path.unlink()                                   # the disk is wiped by a restart
+    r = client.get(f"/api/documents/{doc_id}/file")
+    assert r.status_code == 200 and r.content == data
+    assert path.exists() or (storage.UPLOAD_DIR / "/".join(path.parts[-2:])).exists()

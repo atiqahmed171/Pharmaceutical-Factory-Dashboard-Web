@@ -102,7 +102,8 @@ def excel_rows(path: Path) -> dict[str, list[list[Any]]]:
             raise RuntimeError("Legacy .xls needs LibreOffice to convert; save the file as .xlsx and re-upload.")
         path = conv
     import openpyxl
-    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    from .tender_workbook import _slim_xlsx
+    wb = openpyxl.load_workbook(_slim_xlsx(str(path)), data_only=True, read_only=True, keep_links=False)
     out = {}
     for ws in wb.worksheets:
         if getattr(ws, "sheet_state", "visible") != "visible":
@@ -135,10 +136,16 @@ def pdf_text(path: Path) -> tuple[list[str], list[list[list[Any]]]]:
         for p in pdf.pages:
             pages.append(p.extract_text() or "")
             try:
+                # drawings hold tens of thousands of vector lines: table detection on them is slow and
+                # memory-hungry and finds no BOQ tables
+                if len(p.objects.get("line", ())) + len(p.objects.get("curve", ())) > 20000:
+                    p.close()
+                    continue
                 for t in p.extract_tables():
                     tables.append(t)
             except Exception:  # noqa: BLE001
                 pass
+            p.close()          # free the page's parsed objects (drawings can hold hundreds of MB)
     return pages, tables
 
 
@@ -244,7 +251,7 @@ def merge_ai(parts: list[dict]) -> dict:
 def extract_excel(path: Path, filename: str, hints: str) -> dict:
     import openpyxl
     if path.suffix.lower() in (".xlsx", ".xlsm"):
-        wb = openpyxl.load_workbook(path, read_only=True)
+        wb = openpyxl.load_workbook(tender_workbook._slim_xlsx(str(path)), read_only=True, keep_links=False)
         names = wb.sheetnames
         wb.close()
         if tender_workbook.is_tender_workbook(names):
@@ -400,7 +407,10 @@ def process_document(doc_id: int) -> None:
         doc.status = "processing"
         doc.error = None
         db.commit()
-        path = Path(doc.stored_path)
+        from .. import storage
+        path = storage.ensure(doc.stored_path)
+        if path is None:
+            raise FileNotFoundError(f"Stored file for document {doc.id} is missing")
         ext = path.suffix.lower()
         buildings = project.buildings or {}
         hints = ("Project buildings: " + "; ".join(f"{k} = {v}" for k, v in buildings.items())) if buildings else ""

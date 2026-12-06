@@ -1,15 +1,16 @@
-# Render Blueprint: New > Blueprint > pick this repository. Set ANTHROPIC_API_KEY and ADMIN_PASSWORD when prompted.
+# Render Blueprint, free plan: Dashboard > New > Blueprint > pick this repository.
+# When prompted, paste DATABASE_URL (a free Neon PostgreSQL connection string), ADMIN_EMAIL, ADMIN_PASSWORD and,
+# optionally, ANTHROPIC_API_KEY. The free plan has no persistent disk, so the database and the uploaded files
+# are kept in PostgreSQL (STORE_FILES_IN_DB) and survive restarts and redeploys.
 services:
   - type: web
     name: project-cost-platform
     runtime: docker
-    plan: starter            # a paid plan is needed for the persistent disk
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 5
     envVars:
+      - key: DATABASE_URL
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
@@ -18,6 +19,10 @@ services:
         sync: false
       - key: SECRET_KEY
         generateValue: true
+      - key: STORE_FILES_IN_DB
+        value: "true"
+      - key: EXTRACT_WORKERS       # one document at a time keeps memory inside the free 512 MB
+        value: "1"
       - key: COOKIE_SECURE
         value: "true"
       - key: SEED_DOCUMENTS
